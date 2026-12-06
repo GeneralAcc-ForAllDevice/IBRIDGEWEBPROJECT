@@ -1,11 +1,18 @@
-import React, { useContext, useEffect, useRef, useState, useCallback } from "react";
+import React, {
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
 import axios from "axios";
 import { StoreContext } from "../../context/StoreContext";
 import { toast } from "react-toastify";
 import "./GlobalVideoCall.css";
 
 const formatMediaError = (err) => {
-  const isSecure = typeof window !== "undefined" ? window.isSecureContext : false;
+  const isSecure =
+    typeof window !== "undefined" ? window.isSecureContext : false;
   if (!isSecure || err?.message === "HTTPS_REQUIRED") {
     return `HTTP IP (${window.location.hostname}) ဖြင့် ဖွင့်ထားသဖြင့် Browser က Camera/Mic ကို ပိတ်ထားပါသည်။ (HTTPS သို့မဟုတ် localhost ဖြင့် စမ်းပါ)`;
   }
@@ -22,8 +29,11 @@ const formatMediaError = (err) => {
   return `${name}: ${err?.message || "Camera/Mic ဖွင့်မရပါ"}`;
 };
 
+const normalizeBaseUrl = (rawUrl) => String(rawUrl || "").trim().replace(/\/+$/, "");
+
 const GlobalVideoCall = () => {
-  const { url, token } = useContext(StoreContext);
+  const { url, token } = useContext(StoreContext) || {};
+  const activeToken = token || localStorage.getItem("token") || "";
 
   const [callStatus, setCallStatus] = useState("idle"); // idle | calling | incoming | connected
   const [incomingCall, setIncomingCall] = useState(null);
@@ -39,47 +49,86 @@ const GlobalVideoCall = () => {
   const localStreamRef = useRef(null);
   const pendingCandidatesRef = useRef([]);
   const ringIntervalRef = useRef(null);
+  const audioCtxRef = useRef(null);
   const callStatusRef = useRef(callStatus);
+  const urlRef = useRef(normalizeBaseUrl(url));
+  const tokenRef = useRef(activeToken);
 
   useEffect(() => {
     callStatusRef.current = callStatus;
   }, [callStatus]);
 
-  // ဖုန်းဝင်သံ (Ringtone) ဖန်တီးပေးသည့် Function
-  const playRingTone = (isIncoming = true) => {
+  useEffect(() => {
+    urlRef.current = normalizeBaseUrl(url);
+    tokenRef.current = activeToken;
+  }, [url, activeToken]);
+
+  // Viber-style melodic ringtone ဖန်တီးပေးသည့် Function
+  const playRingTone = useCallback((isIncoming = true) => {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(isIncoming ? 520 : 440, ctx.currentTime);
-      if (isIncoming) {
-        osc.frequency.setValueAtTime(660, ctx.currentTime + 0.18);
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
       }
 
-      gain.gain.setValueAtTime(0.15, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+      const notes = isIncoming
+        ? [
+            { freq: 659.25, offset: 0.0, dur: 0.14 },
+            { freq: 880.0, offset: 0.16, dur: 0.18 },
+            { freq: 1046.5, offset: 0.36, dur: 0.22 },
+            { freq: 659.25, offset: 0.72, dur: 0.14 },
+            { freq: 987.77, offset: 0.88, dur: 0.26 },
+          ]
+        : [
+            { freq: 440.0, offset: 0.0, dur: 0.25 },
+            { freq: 440.0, offset: 0.35, dur: 0.25 },
+          ];
 
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.5);
+      notes.forEach(({ freq, offset, dur }) => {
+        const startAt = ctx.currentTime + offset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, startAt);
+
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.14, startAt + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + dur);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startAt);
+        osc.stop(startAt + dur + 0.03);
+      });
     } catch (e) {}
-  };
+  }, []);
 
   useEffect(() => {
     if (callStatus === "incoming" || callStatus === "calling") {
       playRingTone(callStatus === "incoming");
       ringIntervalRef.current = setInterval(() => {
         playRingTone(callStatus === "incoming");
-      }, 2200);
+      }, 2000);
     } else {
       clearInterval(ringIntervalRef.current);
     }
     return () => clearInterval(ringIntervalRef.current);
-  }, [callStatus]);
+  }, [callStatus, playRingTone]);
+
+  // Browser autoplay unlock: tap/click ဖြစ်ချိန် ringtone ပြန်တီးစေရန်
+  useEffect(() => {
+    if (callStatus !== "incoming" && callStatus !== "calling") return;
+    const unlockTone = () => playRingTone(callStatus === "incoming");
+    window.addEventListener("pointerdown", unlockTone, { once: true });
+    return () => window.removeEventListener("pointerdown", unlockTone);
+  }, [callStatus, playRingTone]);
 
   useEffect(() => {
     let timer;
@@ -99,32 +148,38 @@ const GlobalVideoCall = () => {
     const secs = String(sec % 60).padStart(2, "0");
     return `${mins}:${secs}`;
   };
+
   // Chat Box ထဲသို့ VC Call မှတ်တမ်း ပို့ပေးမည့် Function
   const logCallToChat = async (targetUserId, statusText) => {
-    if (!targetUserId || !token || !url) return;
+    const currentUrl = urlRef.current;
+    const currentToken = tokenRef.current;
+    const cleanTargetId = String(targetUserId || "").trim();
+    if (!cleanTargetId || !currentToken) return;
     try {
       const formData = new FormData();
-      formData.append("receiverId", targetUserId);
+      formData.append("receiverId", cleanTargetId);
       formData.append("text", statusText);
-      await axios.post(`${url}/api/chat/send`, formData, {
-        headers: { token },
+      await axios.post(`${currentUrl}/api/chat/send`, formData, {
+        headers: { token: currentToken },
       });
     } catch (e) {}
   };
 
-  const sendSignal = useCallback(
-    async (toUserId, type, data) => {
-      if (!token || !url || !toUserId) return;
-      try {
-        await axios.post(
-          `${url}/api/chat/call/signal`,
-          { toUserId, type, data },
-          { headers: { token } }
-        );
-      } catch (e) {}
-    },
-    [token, url]
-  );
+  const sendSignal = useCallback(async (toUserId, type, data) => {
+    const currentUrl = urlRef.current;
+    const currentToken = tokenRef.current;
+    const cleanTargetId = String(toUserId || "").trim();
+    if (!currentToken || !cleanTargetId || !type) return;
+    try {
+      await axios.post(
+        `${currentUrl}/api/chat/call/signal`,
+        { toUserId: cleanTargetId, type, data },
+        { headers: { token: currentToken } }
+      );
+    } catch (e) {
+      console.error("Send signal error:", e);
+    }
+  }, []);
 
   const cleanupCall = useCallback(() => {
     clearInterval(ringIntervalRef.current);
@@ -143,6 +198,7 @@ const GlobalVideoCall = () => {
       remoteVideoRef.current.srcObject = null;
     }
     pendingCandidatesRef.current = [];
+    callStatusRef.current = "idle";
     setCallStatus("idle");
     setIncomingCall(null);
     setRemoteUser(null);
@@ -156,7 +212,13 @@ const GlobalVideoCall = () => {
       let pc;
       try {
         pc = new RTCPeerConnection({
-          iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" },
+            { urls: "stun:stun.cloudflare.com:3478" },
+            { urls: "stun:global.stun.twilio.com:3478" },
+          ],
+          iceCandidatePoolSize: 10,
         });
       } catch (e) {
         pc = new RTCPeerConnection({ iceServers: [] });
@@ -169,16 +231,44 @@ const GlobalVideoCall = () => {
       };
 
       pc.ontrack = (e) => {
-        if (remoteVideoRef.current && e.streams && e.streams[0]) {
-          remoteVideoRef.current.srcObject = e.streams[0];
+        const remoteStream =
+          (e.streams && e.streams[0]) ||
+          (remoteVideoRef.current?.srcObject instanceof MediaStream
+            ? remoteVideoRef.current.srcObject
+            : new MediaStream());
+
+        if (
+          !(e.streams && e.streams[0]) &&
+          remoteStream.getTracks().every((t) => t.id !== e.track.id)
+        ) {
+          remoteStream.addTrack(e.track);
+        }
+
+        if (remoteVideoRef.current) {
+          remoteVideoRef.current.srcObject = remoteStream;
           remoteVideoRef.current.play().catch(() => {});
         }
       };
 
+      let disconnectTimer = null;
       pc.onconnectionstatechange = () => {
-        if (pc.connectionState === "disconnected" || pc.connectionState === "failed") {
+        if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+          if (disconnectTimer) clearTimeout(disconnectTimer);
           toast.info("လိုင်းပြတ်တောက်သွားပါသည်");
           cleanupCall();
+        } else if (pc.connectionState === "disconnected") {
+          if (disconnectTimer) clearTimeout(disconnectTimer);
+          disconnectTimer = setTimeout(() => {
+            if (
+              pc.connectionState === "disconnected" ||
+              pc.connectionState === "failed"
+            ) {
+              toast.info("လိုင်းပြတ်တောက်သွားပါသည်");
+              cleanupCall();
+            }
+          }, 8000);
+        } else if (pc.connectionState === "connected") {
+          if (disconnectTimer) clearTimeout(disconnectTimer);
         }
       };
 
@@ -203,7 +293,10 @@ const GlobalVideoCall = () => {
         audio: true,
       });
     } catch (err) {
-      if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
+      if (
+        err?.name === "NotAllowedError" ||
+        err?.name === "PermissionDeniedError"
+      ) {
         throw err;
       }
       return await navigator.mediaDevices.getUserMedia({
@@ -228,19 +321,21 @@ const GlobalVideoCall = () => {
 
   const startOutgoingCall = useCallback(
     async (targetUser) => {
-      if (!targetUser || callStatusRef.current !== "idle") return;
+      const targetId = String(targetUser?._id || targetUser?.id || "").trim();
+      if (!targetId || callStatusRef.current !== "idle") return;
       try {
         const stream = await getSafeMediaStream(facingMode);
         attachLocalStream(stream);
-        setRemoteUser(targetUser);
+        setRemoteUser({ ...targetUser, _id: targetId });
+        callStatusRef.current = "calling";
         setCallStatus("calling");
 
-        const pc = createPeerConnection(targetUser._id);
+        const pc = createPeerConnection(targetId);
         stream.getTracks().forEach((track) => pc.addTrack(track, stream));
 
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        await sendSignal(targetUser._id, "offer", offer);
+        await sendSignal(targetId, "offer", offer);
       } catch (err) {
         toast.error(`Camera/Mic Error: ${formatMediaError(err)}`);
         cleanupCall();
@@ -254,13 +349,15 @@ const GlobalVideoCall = () => {
       if (e.detail) startOutgoingCall(e.detail);
     };
     window.addEventListener("ibridge:start-vc", handleStartCallEvent);
-    return () => window.removeEventListener("ibridge:start-vc", handleStartCallEvent);
+    return () =>
+      window.removeEventListener("ibridge:start-vc", handleStartCallEvent);
   }, [startOutgoingCall]);
 
   const acceptVideoCall = async () => {
     if (!incomingCall) return;
+    clearInterval(ringIntervalRef.current);
     const callerInfo = {
-      _id: incomingCall.fromUserId,
+      _id: String(incomingCall.fromUserId || "").trim(),
       name: incomingCall.fromName,
       avatar: incomingCall.fromAvatar,
     };
@@ -271,6 +368,7 @@ const GlobalVideoCall = () => {
       attachLocalStream(stream);
       setRemoteUser(callerInfo);
       setIncomingCall(null);
+      callStatusRef.current = "connected";
       setCallStatus("connected");
 
       const pc = createPeerConnection(callerInfo._id);
@@ -298,8 +396,12 @@ const GlobalVideoCall = () => {
 
   // ငြင်းပယ်ခြင်း + Chat ထဲ မှတ်တမ်းချန်ခြင်း
   const rejectVideoCall = async () => {
+    clearInterval(ringIntervalRef.current);
     if (incomingCall) {
-      await logCallToChat(incomingCall.fromUserId, "📵 Video Call ကို ငြင်းပယ်ခဲ့ပါသည်");
+      await logCallToChat(
+        incomingCall.fromUserId,
+        "📵 Video Call ကို ငြင်းပယ်ခဲ့ပါသည်"
+      );
       sendSignal(incomingCall.fromUserId, "reject", {});
     }
     cleanupCall();
@@ -307,6 +409,7 @@ const GlobalVideoCall = () => {
 
   // ဖုန်းချခြင်း + Chat ထဲ ကြာချိန်မှတ်တမ်းချန်ခြင်း
   const endVideoCall = async () => {
+    clearInterval(ringIntervalRef.current);
     if (remoteUser) {
       const logMsg =
         callStatus === "connected"
@@ -375,15 +478,20 @@ const GlobalVideoCall = () => {
       toast.info("ကင်မရာ ပြောင်း၍မရပါ");
     }
   };
+
   useEffect(() => {
-    if (!token || !url) return;
+    if (!activeToken) return;
 
     let isMounted = true;
 
     const pollSignals = async () => {
+      const currentUrl = urlRef.current;
+      const currentToken = tokenRef.current;
+      if (!currentToken) return;
+
       try {
-        const res = await axios.get(`${url}/api/chat/call/poll`, {
-          headers: { token },
+        const res = await axios.get(`${currentUrl}/api/chat/call/poll`, {
+          headers: { token: currentToken },
         });
         if (
           !isMounted ||
@@ -395,7 +503,7 @@ const GlobalVideoCall = () => {
         }
 
         for (const sig of res.data.signals) {
-          if (!isMounted) break;
+          if (!isMounted || !sig?.type) break;
 
           if (sig.type === "offer") {
             if (callStatusRef.current !== "idle") {
@@ -403,6 +511,7 @@ const GlobalVideoCall = () => {
             } else {
               pendingCandidatesRef.current = [];
               setIncomingCall(sig);
+              callStatusRef.current = "incoming";
               setCallStatus("incoming");
             }
           } else if (sig.type === "answer" && peerRef.current) {
@@ -415,6 +524,7 @@ const GlobalVideoCall = () => {
                 .catch(() => {});
             }
             pendingCandidatesRef.current = [];
+            callStatusRef.current = "connected";
             setCallStatus("connected");
           } else if (sig.type === "candidate") {
             if (peerRef.current && peerRef.current.remoteDescription) {
@@ -444,7 +554,16 @@ const GlobalVideoCall = () => {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [token, url, sendSignal, cleanupCall]);
+  }, [activeToken, sendSignal, cleanupCall]);
+
+  useEffect(() => {
+    return () => {
+      clearInterval(ringIntervalRef.current);
+      if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+        audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
 
   if (callStatus === "idle") return null;
 
@@ -466,11 +585,13 @@ const GlobalVideoCall = () => {
           <div className="gvc-ring-avatar">
             {incomingCall.fromAvatar ? (
               <img
-                src={`${url}/images/${incomingCall.fromAvatar}`}
+                src={`${urlRef.current}/images/${incomingCall.fromAvatar}`}
                 alt={incomingCall.fromName}
               />
             ) : (
-              <span>{incomingCall.fromName?.charAt(0).toUpperCase() || "U"}</span>
+              <span>
+                {incomingCall.fromName?.charAt(0).toUpperCase() || "U"}
+              </span>
             )}
           </div>
           <span className="gvc-badge">● INCOMING VIDEO CALL</span>

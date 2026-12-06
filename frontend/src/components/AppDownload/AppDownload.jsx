@@ -61,6 +61,8 @@ const AppDownload = () => {
                 } 
                 alt={item.name} 
                 loading="lazy"
+                width="180"
+                height="180"
                 onError={(e) => {
                   e.target.onerror = null;
                   e.target.src = "https://placehold.co";

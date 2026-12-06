@@ -17,7 +17,7 @@ const Footer = () => {
             <img src={assets.logo} alt="IBRIDGE Logo" />
           </Link>
           <p>
-            IBRIDGE COMPUTER SALE & SERVICE — Chip-Level Motherboard, Laptop Repair & Software Solutions.
+            PHONEY STARK INDUSTRIES — Chip-Level Motherboard, Laptop Repair & Software Solutions.
           </p>
           <div className="footer-social-icons">
             <a
@@ -46,7 +46,7 @@ const Footer = () => {
 
         {/* အလယ်အခြမ်း */}
         <div className="footer-content-center">
-          <h2>IBRIDGE COMPANY</h2>
+          <h2>PHONEY STARK INDUSTRIES</h2>
           <ul>
             <li>
               <Link to="/" onClick={scrollToTop}>
@@ -56,11 +56,6 @@ const Footer = () => {
             <li>
               <Link to="/feed" onClick={scrollToTop}>
                 Newsfeed
-              </Link>
-            </li>
-            <li>
-              <Link to="/chat" onClick={scrollToTop}>
-                Live Chat & VC
               </Link>
             </li>
             <li>
@@ -79,7 +74,7 @@ const Footer = () => {
               <a href="tel:+959757779228">📞 09-757779228</a>
             </li>
             <li>
-              <a href="mailto:contact@IBRIDGE.com">✉️ contact@IBRIDGE.com</a>
+              <a href="mailto:contact@IBRIDGE.com">✉️ contact@PHONEYSTARKINDUSTRIES.com</a>
             </li>
             <li style={{ color: "#94a3b8", fontSize: "13.5px" }}>
               📍 Mandalay, Myanmar
@@ -89,7 +84,7 @@ const Footer = () => {
       </div>
       <hr />
       <p className="footer-copyright">
-        Copyright 2026 @ IBRIDGE.COM - All Rights Reserved.
+        Copyright 2026 @ PHONEY STARK INDUSTRIES.COM - All Rights Reserved.
       </p>
     </div>
   );

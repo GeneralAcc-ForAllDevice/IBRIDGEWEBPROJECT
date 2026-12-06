@@ -44,15 +44,6 @@ const MobileBottomNav = ({ setShowLogin }) => {
 
       <button
         type="button"
-        onClick={() => handleProtectedNav("/chat")}
-        className={`mob-nav-item ${pathname === "/chat" ? "active" : ""}`}
-      >
-        <span className="mob-nav-icon">💬</span>
-        <span className="mob-nav-label">Chat</span>
-      </button>
-
-      <button
-        type="button"
         onClick={() => navigate("/cart")}
         className={`mob-nav-item ${pathname === "/cart" ? "active" : ""}`}
       >
@@ -74,14 +65,13 @@ const MobileBottomNav = ({ setShowLogin }) => {
         <span className="mob-nav-label">{token ? "Profile" : "Sign In"}</span>
       </button>
       <button
-  type="button"
-  onClick={() => navigate("/softwares")}
-  className={`mob-nav-item ${pathname === "/softwares" ? "active" : ""}`}
->
-  <span className="mob-nav-icon">💿</span>
-  <span className="mob-nav-label">Apps</span>
-</button>
-
+        type="button"
+        onClick={() => navigate("/softwares")}
+        className={`mob-nav-item ${pathname === "/softwares" ? "active" : ""}`}
+      >
+        <span className="mob-nav-icon">💿</span>
+        <span className="mob-nav-label">Apps</span>
+      </button>
     </nav>
   );
 };

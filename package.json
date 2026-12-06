@@ -1,5 +1,11 @@
 {
   "devDependencies": {
     "@vitejs/plugin-basic-ssl": "^2.3.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "three": "^0.187.0"
   }
 }

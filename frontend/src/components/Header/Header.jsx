@@ -21,7 +21,7 @@ const Header = memo(() => {
           <span>VALYRIAN HARDWARE & DRAGON LAB</span>
         </div>
 
-        <h2>IBRIDGE Computer Sale & Service</h2>
+        <h2>PHONEY STARK INDUSTRIES</h2>
 
         <p>
           လူကြီးမင်းတို့ လိုအပ်သော Computer, Laptop, Accessories များနှင့် Software များကို မန္တလေးမြို့တွင် စုံလင်စွာ ဝယ်ယူရရှိနိုင်ပါသည်။

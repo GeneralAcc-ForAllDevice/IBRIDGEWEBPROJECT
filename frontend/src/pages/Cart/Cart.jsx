@@ -18,6 +18,13 @@ const Cart = () => {
 
   const allProducts = [...(food_list || []), ...(software_list || [])];
 
+  const safeCartItems = cartItems && typeof cartItems === "object" ? cartItems : {};
+
+  const safeRemoveFromCart =
+    typeof removeFromCart === "function" ? removeFromCart : () => {};
+  const safeGetTotalCartAmount =
+    typeof getTotalCartAmount === "function" ? getTotalCartAmount : () => 0;
+
   return (
     <div className="cart">
       <div className="cart-items">
@@ -32,7 +39,9 @@ const Cart = () => {
         <br />
         <hr />
         {allProducts.map((item) => {
-          if (cartItems[item._id] > 0) {
+          if (!item?._id) return null;
+          const quantity = Number(safeCartItems[item._id]) || 0;
+          if (quantity > 0) {
             return (
               <div key={item._id}>
                 <div className="cart-items-title cart-items-item">
@@ -46,9 +55,9 @@ const Cart = () => {
                   />
                   <p>{item.name}</p>
                   <p>{Number(item.price).toLocaleString()} Kyats</p>
-                  <p>{cartItems[item._id]}</p>
-                  <p>{(Number(item.price) * cartItems[item._id]).toLocaleString()} Kyats</p>
-                  <p onClick={() => removeFromCart(item._id)} className="cross">
+                  <p>{quantity}</p>
+                  <p>{(Number(item.price) * quantity).toLocaleString()} Kyats</p>
+                  <p onClick={() => safeRemoveFromCart(item._id)} className="cross">
                     x
                   </p>
                 </div>
@@ -66,20 +75,20 @@ const Cart = () => {
           <div>
             <div className="cart-total-details">
               <p>Subtotals</p>
-              <p>{getTotalCartAmount().toLocaleString()} Kyats</p>
+              <p>{safeGetTotalCartAmount().toLocaleString()} Kyats</p>
             </div>
             <hr />
             <div className="cart-total-details">
               <p>Delivery Fee</p>
-              <p>{getTotalCartAmount() === 0 ? 0 : deliveryFee.toLocaleString()} Kyats</p>
+              <p>{safeGetTotalCartAmount() === 0 ? 0 : deliveryFee.toLocaleString()} Kyats</p>
             </div>
             <hr />
             <div className="cart-total-details">
               <b>Total</b>
               <b>
-                {getTotalCartAmount() === 0
+                {safeGetTotalCartAmount() === 0
                   ? 0
-                  : (getTotalCartAmount() + deliveryFee).toLocaleString()}{" "}
+                  : (safeGetTotalCartAmount() + deliveryFee).toLocaleString()}{" "}
                 Kyats
               </b>
             </div>

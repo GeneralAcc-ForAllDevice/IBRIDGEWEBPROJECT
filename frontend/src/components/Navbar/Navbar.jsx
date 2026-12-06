@@ -5,6 +5,8 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { StoreContext } from "../../context/StoreContext";
 import axios from "axios";
 
+const COIN_TO_MMK_RATE = 1; // 1 Coin = 1 MMK
+
 const Navbar = memo(({ setShowLogin }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
@@ -16,6 +18,7 @@ const Navbar = memo(({ setShowLogin }) => {
     role,
     setRole,
     userName,
+    coins,
     url,
     searchTerm,
     setSearchTerm,
@@ -25,6 +28,9 @@ const Navbar = memo(({ setShowLogin }) => {
 
   const navigate = useNavigate();
   const { pathname } = useLocation();
+
+  const numericCoins = Number(coins ?? 0);
+  const balanceMMK = numericCoins * COIN_TO_MMK_RATE;
 
   const totalCartCount = Object.values(cartItems || {}).reduce(
     (sum, qty) => sum + (qty > 0 ? qty : 0),
@@ -53,6 +59,7 @@ const Navbar = memo(({ setShowLogin }) => {
             .map((soft) => ({ ...soft, itemType: "software" })),
         ]
       : [];
+
   useEffect(() => {
     if (!token || !url) {
       setUnreadChatCount(0);
@@ -64,7 +71,7 @@ const Navbar = memo(({ setShowLogin }) => {
         const res = await axios.get(`${url}/api/chat/users`, {
           headers: { token },
         });
-        if (res.data.success) {
+        if (res.data?.success) {
           const friends = res.data.myFriends || [];
           const savedReads = JSON.parse(
             localStorage.getItem("chat_read_counts") || "{}"
@@ -79,7 +86,7 @@ const Navbar = memo(({ setShowLogin }) => {
                   { otherUserId: fId },
                   { headers: { token } }
                 );
-                if (msgRes.data.success) {
+                if (msgRes.data?.success) {
                   const incoming = (msgRes.data.data || []).filter(
                     (m) => m.senderId === fId
                   ).length;
@@ -103,6 +110,7 @@ const Navbar = memo(({ setShowLogin }) => {
     localStorage.removeItem("token");
     localStorage.removeItem("role");
     localStorage.removeItem("userName");
+    localStorage.removeItem("user");
     setToken("");
     if (setRole) setRole("");
     setMobileMenuOpen(false);
@@ -132,11 +140,12 @@ const Navbar = memo(({ setShowLogin }) => {
       document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
     }
   };
+
   return (
     <header className="tech-navbar">
       {/* Top Info Strip */}
       <div className="tech-top-strip">
-        <span>IBRIDGE HARDWARE & CHIP-LEVEL LAB — MANDALAY</span>
+        <span>PHONEY STARK INDUSTRIES HARDWARE & CHIP-LEVEL LAB — MANDALAY</span>
         <span className="strip-phone">09-757779228</span>
       </div>
 
@@ -155,16 +164,25 @@ const Navbar = memo(({ setShowLogin }) => {
           <Link to="/" className="tech-brand-logo">
             <img src={assets.logo} alt="IBRIDGE" />
             <div className="tech-brand-text">
-              <span className="brand-main">IBRIDGE</span>
+              <span className="brand-main">PHONEY STARK INDUSTRIES</span>
               <span className="brand-sub">PC & HARDWARE</span>
             </div>
           </Link>
         </div>
 
         {/* Center Hardware Search Bar + Live Dropdown */}
-        <div style={{ position: "relative", flex: 1, maxWidth: "540px" }} className="tech-search-wrapper">
-          <form onSubmit={handleSearchSubmit} className="tech-search-form" style={{ maxWidth: "100%" }}>
+        <div
+          style={{ position: "relative", flex: 1, maxWidth: "540px" }}
+          className="tech-search-wrapper"
+        >
+          <form
+            onSubmit={handleSearchSubmit}
+            className="tech-search-form"
+            style={{ maxWidth: "100%" }}
+          >
             <input
+              id="global-site-search"
+              name="globalSiteSearch"
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -227,15 +245,30 @@ const Navbar = memo(({ setShowLogin }) => {
                   <img
                     src={`${url}/images/${resItem.image}`}
                     alt={resItem.name}
-                    style={{ width: "40px", height: "40px", borderRadius: "8px", objectFit: "cover" }}
+                    style={{
+                      width: "40px",
+                      height: "40px",
+                      borderRadius: "8px",
+                      objectFit: "cover",
+                    }}
                   />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ margin: 0, fontSize: "13.5px", fontWeight: "600", color: "#ffffff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: "13.5px",
+                        fontWeight: "600",
+                        color: "#ffffff",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
                       {resItem.name}
                     </p>
                     <small style={{ color: "#a1a1aa", fontSize: "11.5px" }}>
                       {resItem.itemType === "product"
-                        ? `${Number(resItem.price).toLocaleString()} Kyats`
+                        ? `MMK ${Number(resItem.price).toLocaleString()}`
                         : `${resItem.platform} • Software`}
                     </small>
                   </div>
@@ -244,8 +277,32 @@ const Navbar = memo(({ setShowLogin }) => {
             </div>
           )}
         </div>
-        {/* Right Actions: Cart & Account */}
+
+        {/* Right Actions: MMK / Coins, Cart & Account */}
         <div className="tech-nav-right">
+          {token && (
+            <button
+              type="button"
+              onClick={() => navigate("/buy-coins")}
+              className="tech-icon-btn"
+              title={`Balance: MMK ${balanceMMK.toLocaleString()} (${numericCoins.toLocaleString()} Coins) • Buy Coins via KPay`}
+              style={{
+                gap: "6px",
+                padding: "6px 10px",
+                width: "auto",
+                borderColor: "rgba(251, 191, 36, 0.45)",
+                color: "#fbbf24",
+                fontWeight: 700,
+                fontSize: "12px",
+              }}
+            >
+              <span>MMK {balanceMMK.toLocaleString()}</span>
+              <span style={{ color: "#34d399", fontSize: "11px" }}>
+                ({numericCoins.toLocaleString()} Coins)
+              </span>
+            </button>
+          )}
+
           <Link to="/cart" className="tech-icon-btn" title="Shopping Cart">
             <span>🛒</span>
             {totalCartCount > 0 && (
@@ -277,15 +334,26 @@ const Navbar = memo(({ setShowLogin }) => {
                 <button type="button" onClick={() => navigate("/profile")}>
                   👤 My Profile & Sell
                 </button>
+                <button type="button" onClick={() => navigate("/buy-coins")}>
+                  MMK Buy Coins (KPay)
+                </button>
                 <button type="button" onClick={() => navigate("/myorders")}>
                   📦 My Orders
                 </button>
                 {role === "admin" && (
-                  <button type="button" onClick={() => navigate("/admin")} style={{ color: "#34d399" }}>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/admin")}
+                    style={{ color: "#34d399" }}
+                  >
                     🛡️ Admin Dashboard
                   </button>
                 )}
-                <button type="button" onClick={handleLogout} className="logout-item">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="logout-item"
+                >
                   🚪 Logout
                 </button>
               </div>
@@ -296,9 +364,6 @@ const Navbar = memo(({ setShowLogin }) => {
 
       {/* Bottom Tier: Category & Navigation Links Bar */}
       <nav className="tech-nav-bottom">
-
-        
-
         <Link
           to="/"
           className={`tech-nav-link ${pathname === "/" ? "active" : ""}`}
@@ -330,33 +395,16 @@ const Navbar = memo(({ setShowLogin }) => {
         >
           NEWSFEED
         </Link>
-        <Link
-          to="/chat"
-          className={`tech-nav-link ${pathname === "/chat" ? "active" : ""}`}
-        >
-          LIVE CHAT & VC
-          {unreadChatCount > 0 && (
-            <span className="chat-unread-pill">{unreadChatCount}</span>
-          )}
-        </Link>
         {token && (
           <Link
-            to="/myorders"
-            className={`tech-nav-link ${pathname === "/myorders" ? "active" : ""}`}
+            to="/buy-coins"
+            className={`tech-nav-link ${pathname === "/buy-coins" ? "active" : ""}`}
           >
-            MY ORDERS
-          </Link>
-        )}
-        {role === "admin" && (
-          <Link
-            to="/admin"
-            className={`tech-nav-link ${pathname === "/admin" ? "active" : ""}`}
-            style={{ color: "#34d399", fontWeight: "700" }}
-          >
-            🛡️ ADMIN PANEL
+            BUY COINS (KPAY)
           </Link>
         )}
       </nav>
+
       {/* Mobile Slide-Out Drawer Menu */}
       {mobileMenuOpen && (
         <div
@@ -382,7 +430,10 @@ const Navbar = memo(({ setShowLogin }) => {
               <Link to="/" onClick={() => setMobileMenuOpen(false)}>
                 🏠 Home Store
               </Link>
-              <button type="button" onClick={() => handleSectionJump("explore-menu")}>
+              <button
+                type="button"
+                onClick={() => handleSectionJump("explore-menu")}
+              >
                 💻 Computer Accessories
               </button>
               <Link to="/softwares" onClick={() => setMobileMenuOpen(false)}>
@@ -394,12 +445,11 @@ const Navbar = memo(({ setShowLogin }) => {
               <Link to="/feed" onClick={() => setMobileMenuOpen(false)}>
                 📰 Community Newsfeed
               </Link>
-              <Link to="/chat" onClick={() => setMobileMenuOpen(false)}>
-                💬 Live Chat & Video Call{" "}
-                {unreadChatCount > 0 && `(${unreadChatCount})`}
-              </Link>
               {token && (
                 <>
+                  <Link to="/buy-coins" onClick={() => setMobileMenuOpen(false)}>
+                    MMK {balanceMMK.toLocaleString()} ({numericCoins.toLocaleString()} Coins) • Buy via KPay
+                  </Link>
                   <Link to="/profile" onClick={() => setMobileMenuOpen(false)}>
                     👤 My Profile & Sell Item
                   </Link>
@@ -410,7 +460,10 @@ const Navbar = memo(({ setShowLogin }) => {
                     <Link
                       to="/admin"
                       onClick={() => setMobileMenuOpen(false)}
-                      style={{ color: "#34d399", borderColor: "rgba(52, 211, 153, 0.4)" }}
+                      style={{
+                        color: "#34d399",
+                        borderColor: "rgba(52, 211, 153, 0.4)",
+                      }}
                     >
                       🛡️ Admin Control Panel
                     </Link>

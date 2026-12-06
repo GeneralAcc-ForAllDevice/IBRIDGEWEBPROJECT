@@ -1,417 +1,551 @@
-/* 3D Sci-Fi Hacking & Cosmic Cyber-Creator Console */
 .profile-container {
-  max-width: 900px;
-  margin: 40px auto;
-  padding: 0 20px;
-  font-family: 'Outfit', 'Segoe UI', sans-serif;
-  perspective: 1200px;
-  animation: fadeIn 0.45s ease;
+  max-width: 980px;
+  margin: 28px auto 72px;
+  padding: 0 18px;
+  color: #f3f4f6;
+  font-family: "Outfit", system-ui, -apple-system, sans-serif;
 }
 
-/* Header Section */
 .profile-header {
-  text-align: center;
-  margin-bottom: 30px;
+  margin-bottom: 18px;
+}
+
+.profile-badge {
+  display: inline-block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
 }
 
 .profile-header h2 {
-  font-size: max(2.2vw, 26px);
+  margin: 0 0 6px;
+  font-size: 28px;
   font-weight: 800;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  margin: 0 0 8px 0;
-  background: linear-gradient(90deg, #38bdf8, #00ff88, #c084fc);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+  color: #ffffff;
 }
 
 .profile-header p {
-  font-size: 14.5px;
-  color: #94a3b8;
   margin: 0;
+  font-size: 14px;
+  color: #9ca3af;
 }
 
-/* 3D Mode Switch Tabs */
+/* Coin Wallet Banner */
+.coin-wallet-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(3, 7, 18, 0.98));
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  margin-bottom: 20px;
+}
+
+.coin-wallet-label {
+  display: block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #fbbf24;
+  margin-bottom: 4px;
+}
+
+.coin-wallet-amount {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 24px;
+  font-weight: 800;
+  color: #fef3c7;
+}
+
+.coin-mmk-prefix {
+  color: #fbbf24;
+  font-weight: 800;
+}
+
+.coin-sub-badge {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.coin-wallet-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.coin-buy-kpay-btn {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #030712;
+  font-weight: 800;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.coin-buy-kpay-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.coin-refresh-btn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.1);
+  color: #fbbf24;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.coin-refresh-btn:hover {
+  background: rgba(251, 191, 36, 0.2);
+}
+
+/* Tabs */
 .profile-tabs {
   display: flex;
-  justify-content: center;
-  gap: 16px;
-  margin-bottom: 32px;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
 }
 
 .profile-tab-btn {
-  padding: 12px 26px;
-  border-radius: 14px;
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  border-bottom: 3.5px solid #0284c7;
-  background: linear-gradient(180deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.95));
-  color: #cbd5e1;
-  font-size: 14px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.75);
+  color: #d1d5db;
+  font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
   cursor: pointer;
-  transition: all 0.25s ease;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+  transition: all 0.15s ease;
 }
 
 .profile-tab-btn:hover {
-  border-color: #38bdf8;
+  border-color: rgba(251, 191, 36, 0.45);
   color: #ffffff;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(56, 189, 248, 0.35);
 }
 
 .profile-tab-btn.active {
-  background: linear-gradient(135deg, #0284c7 0%, #7e22ce 100%);
-  color: #ffffff;
-  border-color: #7dd3fc;
-  border-bottom: 3.5px solid #4c1d95;
-  box-shadow: 
-    0 0 22px rgba(56, 189, 248, 0.55),
-    inset 0 1px 2px rgba(255, 255, 255, 0.4);
-  transform: translateY(-2px);
+  background: rgba(251, 191, 36, 0.16);
+  border-color: #fbbf24;
+  color: #fbbf24;
 }
 
-/* 3D Holographic Upload Card Form */
+/* Form & Cards */
 .profile-upload-card {
-  position: relative;
-  background: linear-gradient(165deg, rgba(15, 23, 42, 0.94) 0%, rgba(2, 6, 23, 0.98) 100%);
-  backdrop-filter: blur(20px);
-  padding: 32px;
-  border-radius: 22px;
-  border-top: 1.5px solid rgba(0, 255, 136, 0.6);
-  border-left: 1px solid rgba(56, 189, 248, 0.3);
-  border-right: 1px solid rgba(168, 85, 247, 0.3);
-  border-bottom: 5px solid #047857;
-  box-shadow: 
-    0 24px 55px rgba(0, 0, 0, 0.9),
-    0 0 35px rgba(0, 255, 136, 0.15),
-    inset 0 1px 2px rgba(255, 255, 255, 0.15);
-  margin-bottom: 45px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.profile-upload-card::before {
-  content: "● UPLINK_TERMINAL // READY_TO_DEPLOY";
-  font-family: 'Courier New', monospace;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  color: #00ff88;
-  text-shadow: 0 0 8px rgba(0, 255, 136, 0.7);
-  margin-bottom: -8px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 22px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
 }
 
 .profile-upload-card h3 {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-  color: #ffffff;
-  margin: 0 0 6px 0;
-  padding-bottom: 12px;
-  border-bottom: 1.5px solid rgba(56, 189, 248, 0.3);
-}
-
-/* 3D Cyber File Upload Boxes */
-.file-upload-group {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-}
-
-.file-box {
-  border: 1.5px dashed rgba(56, 189, 248, 0.55);
-  border-radius: 14px;
-  padding: 18px;
-  background: rgba(2, 6, 23, 0.8);
-  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.85);
-  transition: all 0.25s ease;
-}
-
-.file-box:hover {
-  border-color: #00ff88;
-  background: rgba(0, 255, 136, 0.06);
-  box-shadow: 0 0 18px rgba(0, 255, 136, 0.2);
-}
-
-.file-box label {
-  display: block;
-  font-size: 13.5px;
+  margin: 0 0 16px;
+  font-size: 18px;
   font-weight: 700;
-  color: #38bdf8;
+  color: #ffffff;
+}
+
+.profile-avatar-box {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.profile-avatar-img {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #fbbf24;
   margin-bottom: 10px;
 }
 
-.file-box input[type="file"] {
-  width: 100%;
-  font-size: 13px;
-  color: #94a3b8;
+.profile-avatar-label {
   cursor: pointer;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #fbbf24;
+  display: inline-block;
 }
 
-.image-preview {
-  width: 95px;
-  height: 95px;
-  margin-top: 14px;
-  border-radius: 12px;
-  object-fit: cover;
-  border: 2px solid #00ff88;
-  box-shadow: 0 0 16px rgba(0, 255, 136, 0.45);
+.profile-avatar-input {
+  display: block;
+  margin: 8px auto 0;
+  color: #d1d5db;
+  font-size: 12.5px;
 }
-/* 3D Recessed Cyber Inputs, Textarea & Selects */
+
+.profile-row {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.profile-field-col {
+  flex: 1 1 240px;
+}
+
+.profile-field-block {
+  margin-bottom: 14px;
+}
+
+.profile-field-label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #e5e7eb;
+  margin-bottom: 6px;
+}
+
 .profile-input,
 .profile-textarea,
 .profile-select {
   width: 100%;
-  padding: 13px 16px;
-  border-radius: 12px;
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  font-size: 14.5px;
-  font-weight: 500;
-  color: #f1f5f9;
-  background: #020617;
-  outline: none;
-  box-shadow: 
-    inset 0 4px 10px rgba(0, 0, 0, 0.9),
-    0 1px 0 rgba(255, 255, 255, 0.08);
-  transition: all 0.25s ease;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #030712;
+  color: #f9fafb;
+  font-size: 14px;
+  font-family: inherit;
   box-sizing: border-box;
+  margin-bottom: 12px;
 }
 
-.profile-input::placeholder,
-.profile-textarea::placeholder {
-  color: #64748b;
-}
-
-.profile-select option {
-  background: #0f172a;
-  color: #f1f5f9;
+.profile-row .profile-input,
+.profile-row .profile-select {
+  margin-bottom: 0;
 }
 
 .profile-input:focus,
 .profile-textarea:focus,
 .profile-select:focus {
-  border-color: #00ff88;
-  background: #050a1f;
-  box-shadow: 
-    inset 0 4px 10px rgba(0, 0, 0, 0.9),
-    0 0 18px rgba(0, 255, 136, 0.4);
+  outline: none;
+  border-color: #fbbf24;
 }
 
-.profile-textarea {
-  resize: vertical;
-  line-height: 1.55;
+.file-box {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  background: rgba(3, 7, 18, 0.65);
+  margin-bottom: 14px;
 }
 
-.profile-row {
+.file-box label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #e5e7eb;
+  margin-bottom: 8px;
+}
+
+.file-upload-group {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
 }
 
-/* 3D Pushable Deploy / Submit Button */
+.image-preview {
+  display: block;
+  max-width: 140px;
+  max-height: 110px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-top: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* Progress Bar */
+.profile-progress-wrap {
+  margin: 14px 0;
+  width: 100%;
+}
+
+.profile-progress-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e5e7eb;
+}
+
+.profile-progress-pct {
+  font-family: "JetBrains Mono", monospace;
+  color: #fbbf24;
+}
+
+.profile-progress-track {
+  width: 100%;
+  height: 10px;
+  background-color: #1f2937;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.profile-progress-fill {
+  height: 100%;
+  background-color: #fbbf24;
+  transition: width 0.2s ease;
+  border-radius: 999px;
+}
+
+.profile-progress-fill.complete {
+  background-color: #10b981;
+}
+
 .profile-submit-btn {
-  background: linear-gradient(135deg, #00ff88 0%, #0284c7 100%);
-  color: #020617;
-  padding: 15px;
-  border: 1px solid #6ee7b7;
-  border-bottom: 4px solid #065f46;
-  border-radius: 14px;
-  font-size: 15px;
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #030712;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
   font-weight: 800;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
   cursor: pointer;
-  transition: all 0.25s ease;
-  box-shadow: 
-    0 10px 25px rgba(0, 255, 136, 0.35),
-    inset 0 2px 2px rgba(255, 255, 255, 0.6);
-  margin-top: 6px;
-}
-
-.profile-submit-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 
-    0 14px 30px rgba(0, 255, 136, 0.6),
-    inset 0 2px 3px rgba(255, 255, 255, 0.8);
-}
-
-.profile-submit-btn:active {
-  transform: translateY(2px);
-  border-bottom-width: 1px;
 }
 
 .profile-submit-btn:disabled {
-  background: #1e293b;
-  color: #64748b;
-  border-color: #334155;
-  border-bottom-color: #0f172a;
+  opacity: 0.65;
   cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
 }
 
-/* My Listed Items / Softwares Section */
+/* Listings, Orders & Coin Logs */
 .my-softwares-section {
-  margin-top: 25px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 22px;
 }
 
 .my-softwares-section h3 {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  color: #38bdf8;
-  text-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
-  margin: 0 0 18px 0;
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.coin-history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.coin-history-head h3 {
+  margin: 0;
+}
+
+.coin-inline-link-btn {
+  background: transparent;
+  border: none;
+  color: #fbbf24;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.coin-inline-link-btn:hover {
+  text-decoration: underline;
 }
 
 .my-software-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
-/* 3D Listed Item Node Card */
 .my-software-item {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
-  background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(2, 6, 23, 0.96));
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  border-bottom: 3.5px solid #0369a1;
-  border-radius: 16px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.7);
-  transition: all 0.25s ease;
-}
-
-.my-software-item:hover {
-  transform: translateY(-3px);
-  border-color: #a855f7;
-  border-bottom-color: #7e22ce;
-  box-shadow: 0 12px 28px rgba(168, 85, 247, 0.28);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(3, 7, 18, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 .my-software-info {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .my-software-info img {
-  width: 62px;
-  height: 62px;
-  border-radius: 12px;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
   object-fit: cover;
-  border: 1.5px solid #38bdf8;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
 }
 
-.my-software-info h4 {
-  margin: 0 0 6px 0;
-  font-size: 16.5px;
-  font-weight: 700;
-  color: #f8fafc;
+.my-software-info h4,
+.my-software-item h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: #f9fafb;
 }
 
 .my-software-meta {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .meta-badge {
-  font-family: 'Courier New', monospace;
-  background: rgba(168, 85, 247, 0.16);
-  color: #d8b4fe;
-  border: 1px solid rgba(168, 85, 247, 0.45);
-  padding: 4px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #d1d5db;
 }
 
-/* 3D Psycho Delete Button */
+.coin-log-date {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.coin-log-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.coin-delta-badge {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.coin-delta-badge.positive {
+  color: #34d399;
+}
+
+.coin-delta-badge.negative {
+  color: #f87171;
+}
+
+.coin-log-sub {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  color: #9ca3af;
+}
+
 .delete-btn {
-  background: linear-gradient(180deg, rgba(236, 72, 153, 0.22), rgba(15, 23, 42, 0.95));
-  color: #f472b6;
-  border: 1px solid rgba(236, 72, 153, 0.6);
-  border-bottom: 3px solid #9d174d;
-  padding: 9px 18px;
-  border-radius: 10px;
-  font-size: 13px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  font-size: 12.5px;
   font-weight: 700;
-  text-transform: uppercase;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
 .delete-btn:hover {
-  background: linear-gradient(180deg, #ec4899, #be185d);
-  color: #ffffff;
-  box-shadow: 0 0 16px rgba(236, 72, 153, 0.65);
+  background: rgba(239, 68, 68, 0.25);
 }
 
 .empty-text {
-  text-align: center;
-  font-family: 'Courier New', monospace;
-  color: #38bdf8;
-  font-size: 14px;
-  padding: 35px 20px;
-  background: rgba(2, 6, 23, 0.85);
-  border-radius: 14px;
-  border: 1.5px dashed rgba(56, 189, 248, 0.4);
+  color: #9ca3af;
+  font-size: 13.5px;
   margin: 0;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+.profile-order-card {
+  align-items: flex-start;
 }
 
-/* =========================================
-   ဖုန်း (Mobile View) အတွက် အထူးအဆင်ပြေစေမည့် Responsive
-   ========================================= */
-@media (max-width: 680px) {
-  .profile-container {
-    margin: 22px auto;
-    padding: 0 12px;
+.profile-order-details {
+  flex: 1;
+}
+
+.profile-order-title {
+  color: #fbbf24 !important;
+  margin-bottom: 6px !important;
+}
+
+.profile-order-meta {
+  margin: 4px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #e5e7eb;
+}
+
+.profile-order-addr {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  color: #9ca3af;
+}
+
+.profile-order-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-order-select {
+  width: 175px;
+  padding: 8px 10px;
+  margin-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .coin-wallet-banner {
+    padding: 16px;
   }
-  .profile-header h2 {
-    font-size: 22px;
-  }
-  .profile-tabs {
-    flex-direction: column;
-    gap: 10px;
-  }
-  .profile-tab-btn {
-    width: 100%;
-    padding: 12px;
-    font-size: 13px;
-  }
-  .file-upload-group,
-  .profile-row {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .profile-upload-card {
-    padding: 20px 16px;
-    border-radius: 18px;
-  }
+
   .my-software-item {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
-    padding: 14px;
+    align-items: stretch;
   }
-  .delete-btn {
+
+  .coin-log-right {
+    align-items: flex-start;
+  }
+
+  .profile-order-select {
     width: 100%;
-    text-align: center;
   }
 }

@@ -9,7 +9,11 @@ import React, {
 import axios from "axios";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../context/StoreContext";
+import { useNavigate } from "react-router-dom";
 import "./Newsfeed.css";
+
+const BRAND_NAME = "PHONEY STARK INDUSTRIES";
+const BRAND_SHORT = "PS";
 
 const REACTION_META = {
   like: { emoji: "👍", label: "Like", color: "#2563eb", weight: 1.0 },
@@ -29,7 +33,6 @@ const toTimestamp = (dateInput, fallback = 0) => {
   return Number.isFinite(ts) ? ts : fallback;
 };
 
-// Login ဝင်ထားမှသာ User ID ရမည် (Guest fallback မသုံးပါ)
 const getAuthenticatedUserId = (user, token) => {
   if (!token && !user) return null;
   if (user?._id) return String(user._id);
@@ -47,12 +50,27 @@ const getAuthenticatedUserId = (user, token) => {
   return null;
 };
 
+const getIsAdminUser = (user, storeRole, token) => {
+  if (storeRole === "admin" || user?.role === "admin" || user?.isAdmin === true) {
+    return true;
+  }
+  if (token) {
+    try {
+      const payload = JSON.parse(atob(token.split(".")[1]));
+      if (payload?.role === "admin" || payload?.isAdmin === true) return true;
+    } catch {
+      // ignore
+    }
+  }
+  return false;
+};
+
 const getCurrentUserName = (user) => {
   if (!user) return "";
   if (user?.name) return user.name;
   if (user?.username) return user.username;
   if (user?.email) return user.email.split("@")[0];
-  return "IBRIDGE Member";
+  return `${BRAND_NAME} Member`;
 };
 
 const formatRelativeTime = (dateInput) => {
@@ -71,10 +89,36 @@ const formatRelativeTime = (dateInput) => {
   return new Date(ts).toLocaleDateString("my-MM");
 };
 
+const getPostMediaSrc = (item, baseUrl = "") => {
+  if (!item) return "";
+  if (item.tempMediaUrl) return item.tempMediaUrl;
+  const cleanBase = String(baseUrl || "").replace(/\/+$/, "");
+
+  if (item.mediaFileId) {
+    return `${cleanBase}/api/post/media/${item.mediaFileId}`;
+  }
+  if (item.videoUrl) {
+    return /^https?:|^blob:|^data:/i.test(item.videoUrl)
+      ? item.videoUrl
+      : `${cleanBase}/images/${item.videoUrl}`;
+  }
+  if (item.image) {
+    return /^https?:|^blob:|^data:/i.test(item.image)
+      ? item.image
+      : `${cleanBase}/images/${item.image}`;
+  }
+  return "";
+};
+
 const isVideoMedia = (item) => {
   if (!item) return false;
   if (item?.mediaType === "video" || item?.isReel) return true;
-  const target = item?.videoUrl || item?.image || item?.tempMediaUrl || "";
+  const target =
+    item?.videoUrl ||
+    item?.image ||
+    item?.tempMediaUrl ||
+    item?.fileName ||
+    "";
   if (
     /^data:video\//i.test(target) ||
     (/^blob:/i.test(target) && item?.mediaType === "video")
@@ -99,15 +143,16 @@ const extractCreatedPost = (payload, fallbackMeta = {}) => {
     ...fallbackMeta,
     ...raw,
     _id: normalizedId,
-    author: raw.author || fallbackMeta.author || "IBRIDGE Member",
+    author: raw.author || fallbackMeta.author || `${BRAND_NAME} Member`,
     userId: raw.userId || fallbackMeta.userId,
     content: raw.content ?? fallbackMeta.content ?? "",
+    mediaFileId: raw.mediaFileId || fallbackMeta.mediaFileId || "",
+    mediaType: raw.mediaType || fallbackMeta.mediaType || "image",
     createdAt: raw.createdAt || new Date().toISOString(),
     isPosting: false,
   };
 };
 
-// Facebook-style Feed Ranking Algorithm
 const rankFeedPosts = (
   posts = [],
   sortMode = "smart",
@@ -144,7 +189,8 @@ const rankFeedPosts = (
 
       const commentScore = comments.length * 4.0;
       const shareScore = sharesCount * 5.0;
-      const mediaBoost = p?.image || p?.tempMediaUrl ? 2.5 : 0;
+      const mediaBoost =
+        p?.mediaFileId || p?.image || p?.videoUrl || p?.tempMediaUrl ? 2.5 : 0;
 
       const authorKey = String(p?.userId || p?.author || "");
       const affinityBoost =
@@ -181,7 +227,6 @@ const rankFeedPosts = (
   });
 };
 
-// YouTube Shorts / Reels Ranking Algorithm
 const rankReelVideos = (reels = [], reelMetrics = {}) => {
   if (!Array.isArray(reels)) return [];
   const now = Date.now();
@@ -216,27 +261,34 @@ const rankReelVideos = (reels = [], reelMetrics = {}) => {
     return scoreReel(b) - scoreReel(a);
   });
 };
+
 const Newsfeed = () => {
   const store = useContext(StoreContext) || {};
   const {
     url = "",
     token = localStorage.getItem("token") || "",
     user = null,
+    role: storeRole = "",
     activeUpload,
     startBackgroundUpload,
     cancelBackgroundUpload,
     setShowLogin,
   } = store;
 
-  const isUploading = Boolean(activeUpload?.isUploading);
+  const navigate = useNavigate();
 
+  const isUploading = Boolean(activeUpload?.isUploading);
   const currentUserId = useMemo(
     () => getAuthenticatedUserId(user, token),
     [user, token]
   );
+  const isAdmin = useMemo(
+    () => getIsAdminUser(user, storeRole, token),
+    [user, storeRole, token]
+  );
   const isAuthenticated = Boolean(currentUserId);
   const displayAuthor = useMemo(
-    () => (isAuthenticated ? getCurrentUserName(user) : ""),
+    () => (isAuthenticated ? getCurrentUserName(user) : "IBRIDGE"),
     [isAuthenticated, user]
   );
 
@@ -272,7 +324,6 @@ const Newsfeed = () => {
     }
   });
 
-  // Reels state
   const [activeReelIndex, setActiveReelIndex] = useState(null);
   const [reelsMuted, setReelsMuted] = useState(false);
   const [reelMetrics, setReelMetrics] = useState({});
@@ -343,9 +394,7 @@ const Newsfeed = () => {
       const updated = { ...prev, [key]: nextValue };
       try {
         localStorage.setItem("ibridge_author_affinity", JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
+      } catch {}
       return updated;
     });
   }, []);
@@ -393,7 +442,6 @@ const Newsfeed = () => {
     return rankReelVideos(videoItems, reelMetrics);
   }, [posts, hiddenPostIds, reelMetrics]);
 
-  // Reel viewer ဖွင့်ထားချိန် Like/Reaction ပေးလည်း ဗီဒီယို order မပြောင်းအောင် lock လုပ်ခြင်း
   useEffect(() => {
     if (activeReelIndex === null) {
       lockedReelIdsRef.current = null;
@@ -407,9 +455,7 @@ const Newsfeed = () => {
       return shortReels;
     }
 
-    const byId = new Map(
-      shortReels.map((r) => [String(r._id || r.id), r])
-    );
+    const byId = new Map(shortReels.map((r) => [String(r._id || r.id), r]));
     const ordered = [];
 
     for (const id of lockedReelIdsRef.current) {
@@ -423,12 +469,12 @@ const Newsfeed = () => {
     return ordered;
   }, [shortReels, activeReelIndex]);
 
-  // Reel modal ဖွင့်ထားချိန် body scroll lock + Escape / Arrow keys
   useEffect(() => {
     if (activeReelIndex === null) return;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    document.body.classList.add("reel-viewer-open");
 
     const onKeyDown = (e) => {
       if (e.key === "Escape") {
@@ -451,6 +497,7 @@ const Newsfeed = () => {
     window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
+      document.body.classList.remove("reel-viewer-open");
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [activeReelIndex, orderedShortReels.length]);
@@ -483,15 +530,10 @@ const Newsfeed = () => {
   }, [rankedPosts]);
 
   const fetchPosts = useCallback(async () => {
-    if (!url) {
-      setFetchingPosts(false);
-      return;
-    }
-
     try {
       setFetchingPosts(true);
       const res = await axios.get(`${url}/api/post/list`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: token ? { token, Authorization: `Bearer ${token}` } : {},
       });
       if (res.data?.success && Array.isArray(res.data.data)) {
         setPosts(res.data.data);
@@ -690,7 +732,7 @@ const Newsfeed = () => {
       }
 
       const res = await axios.post(`${url}/api/post/create`, formData, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: token ? { token, Authorization: `Bearer ${token}` } : {},
         signal: controller.signal,
       });
 
@@ -756,7 +798,7 @@ const Newsfeed = () => {
       const res = await axios.post(
         `${url}/api/post/react`,
         { postId, userId: normalizedUserId, type },
-        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+        { headers: token ? { token, Authorization: `Bearer ${token}` } : {} }
       );
 
       if (res.data?.success && Array.isArray(res.data.reactions)) {
@@ -816,7 +858,7 @@ const Newsfeed = () => {
           userId: String(currentUserId),
           text,
         },
-        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+        { headers: token ? { token, Authorization: `Bearer ${token}` } : {} }
       );
 
       if (res.data?.success && Array.isArray(res.data.comments)) {
@@ -847,8 +889,13 @@ const Newsfeed = () => {
     try {
       const res = await axios.post(
         `${url}/api/post/delete`,
-        { postId, userId: currentUserId },
-        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+        {
+          postId,
+          userId: currentUserId,
+          role: isAdmin ? "admin" : "user",
+          isAdmin,
+        },
+        { headers: token ? { token, Authorization: `Bearer ${token}` } : {} }
       );
       if (res.data?.success) {
         toast.success("Post ဖျက်ပြီးပါပြီ");
@@ -881,9 +928,7 @@ const Newsfeed = () => {
             "ibridge_saved_posts",
             JSON.stringify([...next])
           );
-        } catch {
-          // ignore
-        }
+        } catch {}
         return next;
       });
     },
@@ -911,7 +956,7 @@ const Newsfeed = () => {
     try {
       if (navigator.share) {
         await navigator.share({
-          title: `${post.author || "IBRIDGE"} Post`,
+          title: `${post.author || BRAND_NAME} Post`,
           text: post.content || "",
           url: shareUrl,
         });
@@ -926,9 +971,7 @@ const Newsfeed = () => {
             : p
         )
       );
-    } catch {
-      // ignore cancelled share
-    }
+    } catch {}
   }, []);
 
   const openPickerForPost = (postId) => {
@@ -1063,655 +1106,431 @@ const Newsfeed = () => {
       reelVideoRef.current?.parentElement?.clientHeight ||
       window.innerHeight ||
       700;
-    const threshold = Math.min(90, shellHeight * 0.16);
-
-    if (
-      swipeDeltaY < -threshold &&
-      activeReelIndex < orderedShortReels.length - 1
-    ) {
+    const threshold = Math.min(110, shellHeight * 0.16);
+    if (swipeDeltaY <= -threshold && activeReelIndex < orderedShortReels.length - 1) {
       stepReel(1);
-    } else if (swipeDeltaY > threshold && activeReelIndex > 0) {
+    } else if (swipeDeltaY >= threshold && activeReelIndex > 0) {
       stepReel(-1);
-    } else {
-      setSwipeDeltaY(0);
     }
-
     touchStartYRef.current = null;
+    setSwipeDeltaY(0);
   };
 
   const activeReel =
-    activeReelIndex !== null && orderedShortReels[activeReelIndex]
-      ? orderedShortReels[activeReelIndex]
-      : null;
-      return (
-    <div className="newsfeed-container">
-      {!isAuthenticated && (
-        <div className="auth-notice-banner">
-          <span>
-            Post တင်ရန်၊ React / Comment ပေးရန် အကောင့်ဖြင့် Login ဝင်ရန်
-            လိုအပ်ပါသည်။
-          </span>
-          {typeof setShowLogin === "function" && (
-            <button
-              type="button"
-              className="auth-login-btn"
-              onClick={() => setShowLogin(true)}
-            >
-              Login ဝင်မည်
-            </button>
-          )}
-        </div>
-      )}
+    activeReelIndex !== null ? orderedShortReels[activeReelIndex] || null : null;
 
-      <form className="create-post-card" onSubmit={handleCreatePost}>
-        <div className="create-post-header">
-          <div className="avatar-badge">
-            {(displayAuthor || "G").charAt(0).toUpperCase()}
-          </div>
-          <div className="author-meta">
-            <strong>
-              {isAuthenticated ? displayAuthor : "Guest (Login လိုအပ်သည်)"}
-            </strong>
-            <span>စိတ်ကူး၊ ဓာတ်ပုံ၊ ဗီဒီယို သို့မဟုတ် Short Reel မျှဝေပါ</span>
-          </div>
-        </div>
-
-        <textarea
-          className="post-textarea"
-          rows={3}
-          placeholder={
-            isAuthenticated
-              ? `${displayAuthor} ရေ... ဘာတွေ မျှဝေချင်လဲ?`
-              : "Post တင်ရန် ဦးစွာ Login ဝင်ပါ..."
-          }
-          value={newPostText}
-          onChange={(e) => setNewPostText(e.target.value)}
-          disabled={isUploading || loading || !isAuthenticated}
-        />
-
-        {mediaPreview && (
-          <div className="media-preview-box">
-            {mediaType === "video" ? (
-              <video src={mediaPreview} controls className="preview-video" />
-            ) : (
-              <img src={mediaPreview} alt="Preview" className="preview-image" />
-            )}
-            <button
-              type="button"
-              className="remove-media-btn"
-              aria-label="Remove selected media"
-              onClick={clearSelectedMedia}
-              disabled={isUploading || loading}
-            >
-              ✕
-            </button>
-          </div>
-        )}
-
-        {mediaType === "video" && mediaPreview && (
-          <label className="reel-toggle-label">
-            <input
-              type="checkbox"
-              checked={isReelPost}
-              onChange={(e) => setIsReelPost(e.target.checked)}
-              disabled={isUploading || loading}
-            />
-            <span>🎬 Short Video Reel အဖြစ်လည်း ပြသမည်</span>
-          </label>
-        )}
-
-        {(isUploading || loading) && (
-          <div className="upload-mb-panel">
-            <div className="upload-mb-row">
-              <span>
-                စုစုပေါင်း: <strong>{activeUpload?.totalMB ?? 0} MB</strong>
-              </span>
-              <span>
-                တင်ပြီး: <strong>{activeUpload?.uploadedMB ?? 0} MB</strong>
-              </span>
-              <span>
-                လိုသေး: <strong>{activeUpload?.remainingMB ?? 0} MB</strong>
-              </span>
+  return (
+    <div className="nf-page">
+      <div className="nf-container">
+        {/* Create Post Composer */}
+        <form className="nf-composer-card" onSubmit={handleCreatePost}>
+          <div className="nf-composer-head">
+            <div className="nf-avatar-badge">
+              {(displayAuthor || BRAND_SHORT).charAt(0).toUpperCase()}
             </div>
-            <button
-              type="button"
-              className="cancel-upload-btn"
-              onClick={handleCancelUpload}
-            >
-              ⏹ တင်နေခြင်းကို ရပ်မည်
-            </button>
+            <div>
+              <div className="nf-composer-author">{displayAuthor}</div>
+              <div className="nf-composer-sub">
+                စိတ်ကူး၊ ဓာတ်ပုံ၊ ဗီဒီယို သို့မဟုတ် Short Reel မျှဝေပါ
+              </div>
+            </div>
           </div>
-        )}
 
-        <div className="create-post-actions">
-          <label className="media-upload-btn">
-            <span>📷 / 🎬 Photo or Video</span>
-            <input
-              type="file"
-              accept="image/*,video/*"
-              onChange={(e) => {
-                handleMediaChange(e);
-                e.target.value = "";
-              }}
-              hidden
-              disabled={isUploading || loading || !isAuthenticated}
-            />
-          </label>
+          <textarea
+            className="nf-textarea"
+            rows={3}
+            value={newPostText}
+            onChange={(e) => setNewPostText(e.target.value)}
+            placeholder={`${displayAuthor} ရေ... ဘာတွေ မျှဝေချင်လဲ?`}
+          />
 
-          <button
-            type="submit"
-            className="submit-post-btn"
-            disabled={loading || isUploading || !isAuthenticated}
-          >
-            {isUploading || loading ? "တင်နေသည်..." : "Post တင်မည်"}
-          </button>
-        </div>
-      </form>
+          {mediaPreview && (
+            <div className="nf-preview-box">
+              {mediaType === "video" ? (
+                <video
+                  src={mediaPreview}
+                  controls
+                  playsInline
+                  className="nf-preview-media"
+                />
+              ) : (
+                <img
+                  src={mediaPreview}
+                  alt="Selected preview"
+                  className="nf-preview-media"
+                />
+              )}
+              <button
+                type="button"
+                className="nf-clear-media-btn"
+                onClick={clearSelectedMedia}
+              >
+                ✕
+              </button>
+            </div>
+          )}
 
-      <div className="feed-toolbar">
-        <span className="feed-title">IBRIDGE Newsfeed</span>
-        <div className="sort-buttons">
-          <button
-            type="button"
-            className={sortMode === "smart" ? "active" : ""}
-            onClick={() => setSortMode("smart")}
-          >
-            ✨ For You
-          </button>
-          <button
-            type="button"
-            className={sortMode === "trending" ? "active" : ""}
-            onClick={() => setSortMode("trending")}
-          >
-            🔥 Trending
-          </button>
-          <button
-            type="button"
-            className={sortMode === "latest" ? "active" : ""}
-            onClick={() => setSortMode("latest")}
-          >
-            🕒 အသစ်ဆုံး
-          </button>
-        </div>
-      </div>
+          {mediaType === "video" && mediaFile && (
+            <label className="nf-reel-toggle">
+              <input
+                type="checkbox"
+                checked={isReelPost}
+                onChange={(e) => setIsReelPost(e.target.checked)}
+              />
+              <span>Short Reel အဖြစ် မျှဝေမည်</span>
+            </label>
+          )}
 
-      {shortReels.length > 0 && (
-        <section className="reels-shelf-section" aria-label="Short Video Reels">
-          <div className="reels-shelf-header">
-            <h3>🎬 Short Reels</h3>
-            <button
-              type="button"
-              className="reels-open-btn"
-              onClick={() => openReelAtIndex(0)}
-            >
-              အကုန်ကြည့်မည် ({shortReels.length})
-            </button>
-          </div>
-          <div className="reels-strip">
-            {shortReels.slice(0, 8).map((reel, idx) => {
-              const src =
-                reel.image && !reel.isPosting
-                  ? `${url}/api/post/stream/${reel.image}`
-                  : reel.tempMediaUrl;
-              return (
+          <div className="nf-composer-actions">
+            <label className="nf-upload-btn">
+              <span>📷 / 🎬 Photo or Video</span>
+              <input
+                type="file"
+                accept="image/*,video/*"
+                hidden
+                onChange={handleMediaChange}
+              />
+            </label>
+
+            <div className="nf-composer-right-btns">
+              {(loading || isUploading) && (
                 <button
-                  key={reel._id || idx}
                   type="button"
-                  className="reel-thumb-card"
-                  onClick={() => openReelAtIndex(idx)}
+                  className="nf-cancel-btn"
+                  onClick={handleCancelUpload}
                 >
-                  {src && (
-                    <video
-                      src={src}
-                      muted
-                      playsInline
-                      preload="metadata"
-                      className="reel-thumb-video"
-                    />
-                  )}
-                  <div className="reel-thumb-overlay">
-                    <span className="reel-badge">▶ Reel</span>
-                    <p className="reel-thumb-caption">
-                      {reel.content || reel.author || "Short Video"}
-                    </p>
-                  </div>
+                  ရပ်မည်
                 </button>
-              );
-            })}
+              )}
+              <button
+                type="submit"
+                className="nf-submit-btn"
+                disabled={loading || isUploading}
+              >
+                {loading || isUploading ? "တင်နေသည်..." : "Post တင်မည်"}
+              </button>
+            </div>
           </div>
-        </section>
-      )}
+        </form>
 
-      {fetchingPosts ? (
-        <div className="feed-status">Post များ ဆွဲယူနေပါသည်...</div>
-      ) : rankedPosts.length === 0 ? (
-        <div className="feed-status">
-          Post များ မရှိသေးပါ။ ပထမဆုံး Post တင်လိုက်ပါ!
+        {/* Top Bar & Sort Modes */}
+        <div className="nf-toolbar">
+          <div className="nf-toolbar-left">
+            <span className="nf-brand-pill">{BRAND_SHORT}</span>
+            <h2 className="nf-feed-title">{BRAND_NAME} Newsfeed</h2>
+          </div>
+
+          <div className="nf-sort-group">
+            <button
+              type="button"
+              className={`nf-sort-btn ${sortMode === "smart" ? "active" : ""}`}
+              onClick={() => setSortMode("smart")}
+            >
+              ✨ For You
+            </button>
+            <button
+              type="button"
+              className={`nf-sort-btn ${sortMode === "trending" ? "active" : ""}`}
+              onClick={() => setSortMode("trending")}
+            >
+              🔥 Trending
+            </button>
+            <button
+              type="button"
+              className={`nf-sort-btn ${sortMode === "latest" ? "active" : ""}`}
+              onClick={() => setSortMode("latest")}
+            >
+              🕒 အသစ်ဆုံး
+            </button>
+          </div>
         </div>
-      ) : (
-        <div className="posts-list">
-          {rankedPosts.map((post) => {
-            const isVideo = isVideoMedia(post);
-            const mediaSrc =
-              post.image && !post.isPosting
-                ? isVideo
-                  ? `${url}/api/post/stream/${post.image}`
-                  : `${url}/images/${post.image}`
-                : post.tempMediaUrl || null;
 
-            const reactions = Array.isArray(post.reactions)
-              ? post.reactions
-              : [];
-            const comments = Array.isArray(post.comments) ? post.comments : [];
-            const sharesCount = Number(post.sharesCount || post.shares || 0);
-            const isSaved = savedPostIds.has(String(post._id));
-
-            const myReaction =
-              isAuthenticated && currentUserId
+        {/* Feed Posts List */}
+        {fetchingPosts && rankedPosts.length === 0 ? (
+          <div className="nf-empty-state">Post များ ဆွဲယူနေပါသည်...</div>
+        ) : rankedPosts.length === 0 ? (
+          <div className="nf-empty-state">Post များ မရှိသေးပါ။</div>
+        ) : (
+          <div className="nf-posts-list">
+            {rankedPosts.map((post) => {
+              const postId = post._id || post.id;
+              const mediaSrc = getPostMediaSrc(post, url);
+              const isVid = isVideoMedia(post);
+              const reactions = Array.isArray(post.reactions)
+                ? post.reactions
+                : [];
+              const comments = Array.isArray(post.comments) ? post.comments : [];
+              const myReaction = currentUserId
                 ? reactions.find(
                     (r) => String(r.userId) === String(currentUserId)
                   )
                 : null;
-            const myReactionMeta = myReaction
-              ? REACTION_META[myReaction.type] || REACTION_META.like
-              : null;
+              const isOwner =
+                currentUserId &&
+                post.userId &&
+                String(post.userId) === String(currentUserId);
+              const canDelete = Boolean((isAdmin || isOwner) && !post.isPosting);
+              const isSaved = savedPostIds.has(String(postId));
 
-            const uniqueReactionTypes = Array.from(
-              new Set(reactions.map((r) => r.type || "like"))
-            ).slice(0, 4);
+              return (
+                <article
+                  key={postId}
+                  className={`nf-post-card ${post.isPosting ? "is-posting" : ""}`}
+                >
+                  <header className="nf-post-header">
+                    <div className="nf-post-author-wrap">
+                      <div className="nf-avatar-badge sm">
+                        {(post.author || BRAND_SHORT).charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <div className="nf-post-author">
+                          {post.author || `${BRAND_NAME} Member`}
+                        </div>
+                        <div className="nf-post-time">
+                          {post.isPosting
+                            ? "Upload တင်နေပါသည်..."
+                            : formatRelativeTime(post.createdAt)}
+                        </div>
+                      </div>
+                    </div>
 
-            const canDelete =
-              isAuthenticated &&
-              !post.isPosting &&
-              post.userId &&
-              currentUserId &&
-              String(post.userId) === String(currentUserId);
-
-            return (
-              <article
-                key={post._id}
-                className={`post-card ${post.isPosting ? "is-posting" : ""}`}
-              >
-                <div className="post-header">
-                  <div className="avatar-badge">
-                    {(post.author || "U").charAt(0).toUpperCase()}
-                  </div>
-                  <div className="post-meta">
-                    <strong>{post.author || "IBRIDGE Member"}</strong>
-                    <small>
-                      {post.isPosting
-                        ? "တင်နေဆဲ..."
-                        : formatRelativeTime(post.createdAt)}
-                    </small>
-                  </div>
-
-                  <div className="post-header-actions">
-                    <button
-                      type="button"
-                      className={`save-post-btn ${isSaved ? "saved" : ""}`}
-                      onClick={() => handleToggleSavePost(post._id)}
-                      title={isSaved ? "Saved မှ ဖြုတ်ရန်" : "Post သိမ်းရန်"}
-                      aria-label={isSaved ? "Unsave post" : "Save post"}
-                    >
-                      {isSaved ? "🔖" : "📑"}
-                    </button>
-
-                    <button
-                      type="button"
-                      className="hide-post-btn"
-                      onClick={() => handleHidePost(post)}
-                      title="ဒီ Post ကို ဖျောက်ရန်"
-                      aria-label="Hide post"
-                    >
-                      ✕
-                    </button>
-
-                    {canDelete && (
+                    <div className="nf-post-top-actions">
+                      {isVid && (
+                        <button
+                          type="button"
+                          className="nf-mini-btn"
+                          onClick={() => {
+                            const idx = orderedShortReels.findIndex(
+                              (r) => String(r._id || r.id) === String(postId)
+                            );
+                            openReelAtIndex(idx >= 0 ? idx : 0);
+                          }}
+                        >
+                          🎬 Reel
+                        </button>
+                      )}
                       <button
                         type="button"
-                        className="delete-post-btn"
-                        onClick={() => handleDeletePost(post._id)}
-                        title="Post ဖျက်ရန်"
-                        aria-label="Post ဖျက်ရန်"
+                        className={`nf-mini-btn ${isSaved ? "active" : ""}`}
+                        onClick={() => handleToggleSavePost(postId)}
+                        title="Save"
                       >
-                        🗑
+                        🔖
                       </button>
-                    )}
-                  </div>
-                </div>
+                      <button
+                        type="button"
+                        className="nf-mini-btn"
+                        onClick={() => handleHidePost(post)}
+                        title="Hide"
+                      >
+                        ✕
+                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          className="nf-mini-btn danger"
+                          onClick={() => handleDeletePost(postId)}
+                          title="Delete"
+                        >
+                          🗑
+                        </button>
+                      )}
+                    </div>
+                  </header>
 
-                {post.content && <p className="post-content">{post.content}</p>}
+                  {post.content && (
+                    <p className="nf-post-content">{post.content}</p>
+                  )}
 
-                {mediaSrc && (
-                  <div className="post-media-container">
-                    {isVideo ? (
-                      <>
+                  {mediaSrc && (
+                    <div className="nf-media-wrap">
+                      {isVid ? (
                         <video
-                          ref={(el) => registerVideoRef(post._id, el)}
+                          ref={(el) => registerVideoRef(postId, el)}
                           src={mediaSrc}
                           controls
-                          preload="metadata"
                           playsInline
-                          onPlay={() => handleVideoPlay(post._id)}
-                          className="post-video-player"
+                          preload="metadata"
+                          className="nf-post-video"
+                          onPlay={() => handleVideoPlay(postId)}
                         />
-                        {shortReels.some((r) => r._id === post._id) && (
-                          <button
-                            type="button"
-                            className="open-in-reel-btn"
-                            onClick={() => {
-                              const idx = orderedShortReels.findIndex(
-                                (r) => r._id === post._id
-                              );
-                              if (idx !== -1) openReelAtIndex(idx);
-                            }}
-                          >
-                            🎬 Reel Mode ဖြင့် ကြည့်ရန်
-                          </button>
-                        )}
-                      </>
-                    ) : (
-                      <img
-                        src={mediaSrc}
-                        alt="Post media"
-                        loading="lazy"
-                        className="post-image"
-                      />
-                    )}
-                  </div>
-                )}
+                      ) : (
+                        <img
+                          src={mediaSrc}
+                          alt={post.content || "Post media"}
+                          className="nf-post-img"
+                          loading="lazy"
+                        />
+                      )}
+                    </div>
+                  )}
 
-                <div className="post-stats">
-                  <div className="reaction-summary">
-                    {reactions.length > 0 && (
-                      <>
-                        <span className="reaction-icons">
-                          {uniqueReactionTypes.map((type) => (
-                            <span key={type}>
-                              {REACTION_META[type]?.emoji || "👍"}
-                            </span>
-                          ))}
-                        </span>
-                        <span>{reactions.length}</span>
-                      </>
-                    )}
+                  <div className="nf-post-stats">
+                    <span>
+                      {reactions.length > 0
+                        ? `${reactions.length} Reactions`
+                        : "0 Reactions"}
+                    </span>
+                    <span>{comments.length} Comment</span>
                   </div>
-                  <div className="post-engagement-counts">
-                    <button
-                      type="button"
-                      className="comment-count-btn"
-                      onClick={() =>
-                        setOpenCommentBoxId((prev) =>
-                          prev === post._id ? null : post._id
-                        )
-                      }
+
+                  <div className="nf-post-actions">
+                    <div
+                      className="nf-react-wrap"
+                      onMouseEnter={() => openPickerForPost(postId)}
+                      onMouseLeave={scheduleClosePicker}
                     >
-                      {comments.length} Comment
-                    </button>
-                    {sharesCount > 0 && (
-                      <span className="share-count-label">
-                        {sharesCount} Share
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="post-actions-bar">
-                  <div
-                    className="reaction-wrapper"
-                    onMouseEnter={() => openPickerForPost(post._id)}
-                    onMouseLeave={scheduleClosePicker}
-                  >
-                    {openReactionPickerId === post._id && (
-                      <div className="reaction-picker">
-                        {REACTION_KEYS.map((key) => {
-                          const item = REACTION_META[key];
-                          return (
+                      {openReactionPickerId === postId && (
+                        <div className="nf-reaction-picker">
+                          {REACTION_KEYS.map((key) => (
                             <button
                               key={key}
                               type="button"
-                              className="reaction-choice"
-                              title={item.label}
-                              aria-label={item.label}
-                              onClick={() => handleReact(post._id, key)}
+                              className="nf-reaction-option"
+                              onClick={() => handleReact(postId, key)}
+                              title={REACTION_META[key].label}
                             >
-                              {item.emoji}
+                              {REACTION_META[key].emoji}
                             </button>
-                          );
-                        })}
-                      </div>
-                    )}
+                          ))}
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        className={`nf-action-btn ${myReaction ? "reacted" : ""}`}
+                        onClick={() =>
+                          handleReact(postId, myReaction?.type || "like")
+                        }
+                      >
+                        <span>
+                          {myReaction
+                            ? REACTION_META[myReaction.type]?.emoji || "👍"
+                            : "👍"}
+                        </span>
+                        <span>
+                          {myReaction
+                            ? REACTION_META[myReaction.type]?.label || "Like"
+                            : "Like"}
+                        </span>
+                      </button>
+                    </div>
 
                     <button
                       type="button"
-                      className={`action-btn ${myReaction ? "reacted" : ""}`}
-                      style={
-                        myReactionMeta
-                          ? { color: myReactionMeta.color }
-                          : undefined
-                      }
+                      className="nf-action-btn"
                       onClick={() =>
-                        handleReact(post._id, myReaction?.type || "like")
+                        setOpenCommentBoxId((prev) =>
+                          prev === postId ? null : postId
+                        )
                       }
                     >
-                      <span>{myReactionMeta ? myReactionMeta.emoji : "👍"}</span>
-                      <span>
-                        {myReactionMeta ? myReactionMeta.label : "Like"}
-                      </span>
+                      💬 Comment
+                    </button>
+
+                    <button
+                      type="button"
+                      className="nf-action-btn"
+                      onClick={() => handleSharePost(post)}
+                    >
+                      ↗ Share
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    className="action-btn"
-                    onClick={() =>
-                      setOpenCommentBoxId((prev) =>
-                        prev === post._id ? null : post._id
-                      )
-                    }
-                  >
-                    <span>💬</span>
-                    <span>Comment</span>
-                  </button>
+                  {openCommentBoxId === postId && (
+                    <div className="nf-comments-section">
+                      <form
+                        className="nf-comment-form"
+                        onSubmit={(e) => handleAddComment(e, postId)}
+                      >
+                        <input
+                          type="text"
+                          value={commentInputs[postId] || ""}
+                          onChange={(e) =>
+                            setCommentInputs((prev) => ({
+                              ...prev,
+                              [postId]: e.target.value,
+                            }))
+                          }
+                          placeholder="Comment ရေးပါ..."
+                        />
+                        <button type="submit">ပို့မည်</button>
+                      </form>
 
-                  <button
-                    type="button"
-                    className="action-btn"
-                    onClick={() => handleSharePost(post)}
-                  >
-                    <span>↗</span>
-                    <span>Share</span>
-                  </button>
-                </div>
-
-                {openCommentBoxId === post._id && (
-                  <div className="comments-section">
-                    <form
-                      className="comment-form"
-                      onSubmit={(e) => handleAddComment(e, post._id)}
-                    >
-                      <input
-                        type="text"
-                        placeholder={
-                          isAuthenticated
-                            ? "Comment တစ်ခု ရေးပါ..."
-                            : "Comment ရေးရန် Login ဝင်ပါ..."
-                        }
-                        value={commentInputs[post._id] || ""}
-                        disabled={!isAuthenticated}
-                        onChange={(e) =>
-                          setCommentInputs((prev) => ({
-                            ...prev,
-                            [post._id]: e.target.value,
-                          }))
-                        }
-                      />
-                      <button type="submit" disabled={!isAuthenticated}>
-                        ပို့မည်
-                      </button>
-                    </form>
-
-                    <div className="comments-list">
-                      {comments.map((cmt, idx) => (
-                        <div
-                          key={cmt._id || `${post._id}-cmt-${idx}`}
-                          className="comment-item"
-                        >
-                          <strong>{cmt.user || cmt.userName || "User"}</strong>
-                          <p>{cmt.text}</p>
-                        </div>
-                      ))}
+                      <div className="nf-comments-list">
+                        {comments.map((c, i) => (
+                          <div key={c._id || i} className="nf-comment-item">
+                            <strong>{c.user || "User"}:</strong>{" "}
+                            <span>{c.text}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </article>
-            );
-          })}
-        </div>
-      )}
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
+      {/* Floating Home Button */}
+      <button
+        type="button"
+        className="nf-floating-home-btn"
+        onClick={() => navigate("/")}
+        aria-label="Go to Home"
+        title="Home"
+      >
+        <span className="nf-floating-home-icon">←</span>
+        <span>Home</span>
+      </button>
+
+      {/* Reels Fullscreen Viewer */}
       {activeReel && (
         <div
-          className="reel-viewer-modal"
-          role="dialog"
-          aria-modal="true"
-          onClick={closeReelViewer}
+          className="nf-reel-overlay"
+          onTouchStart={handleReelTouchStart}
+          onTouchMove={handleReelTouchMove}
+          onTouchEnd={handleReelTouchEnd}
         >
           <div
-            className="reel-player-shell"
-            onClick={(e) => e.stopPropagation()}
-            onTouchStart={handleReelTouchStart}
-            onTouchMove={handleReelTouchMove}
-            onTouchEnd={handleReelTouchEnd}
+            className="nf-reel-shell"
+            style={{
+              transform: swipeDeltaY ? `translateY(${swipeDeltaY}px)` : "none",
+            }}
           >
-            <div className="reel-top-controls">
+            <button
+              type="button"
+              className="nf-reel-close"
+              onClick={closeReelViewer}
+            >
+              ✕
+            </button>
+
+            <video
+              ref={reelVideoRef}
+              src={getPostMediaSrc(activeReel, url)}
+              autoPlay
+              loop
+              playsInline
+              muted={reelsMuted}
+              className="nf-reel-video"
+            />
+
+            <div className="nf-reel-controls">
               <button
                 type="button"
-                className="reel-control-btn"
                 onClick={() => setReelsMuted((m) => !m)}
               >
-                {reelsMuted ? "🔇 Unmute" : "🔊 Sound"}
+                {reelsMuted ? "🔇 Unmute" : "🔊 Mute"}
               </button>
-              <span className="reel-counter">
-                {(activeReelIndex ?? 0) + 1} / {orderedShortReels.length}
-              </span>
-              <button
-                type="button"
-                className="reel-control-btn reel-exit-btn"
-                onClick={closeReelViewer}
-                aria-label="Reel ထဲမှ ထွက်ရန်"
-              >
-                ✕ ထွက်မည်
+              <button type="button" onClick={() => stepReel(-1)}>
+                ↑ Prev
               </button>
-            </div>
-
-            <div
-              className="reel-vertical-track"
-              style={{
-                transform: `translate3d(0, calc(${
-                  -(activeReelIndex ?? 0) * 100
-                }% + ${swipeDeltaY}px), 0)`,
-                transition:
-                  swipeDeltaY === 0
-                    ? "transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)"
-                    : "none",
-              }}
-            >
-              {orderedShortReels.map((reelItem, idx) => {
-                const isCurrent = idx === activeReelIndex;
-                const shouldRenderVideo =
-                  Math.abs(idx - (activeReelIndex ?? 0)) <= 1;
-                const reelSrc =
-                  reelItem.image && !reelItem.isPosting
-                    ? `${url}/api/post/stream/${reelItem.image}`
-                    : reelItem.tempMediaUrl;
-
-                return (
-                  <div key={reelItem._id || idx} className="reel-track-slide">
-                    {shouldRenderVideo && reelSrc ? (
-                      <video
-                        ref={isCurrent ? reelVideoRef : null}
-                        src={reelSrc}
-                        autoPlay={isCurrent}
-                        loop
-                        playsInline
-                        preload={isCurrent ? "auto" : "metadata"}
-                        muted={!isCurrent || reelsMuted}
-                        onPlay={() => {
-                          if (isCurrent && reelVideoRef.current?.paused) {
-                            reelVideoRef.current.play().catch(() => {});
-                          }
-                        }}
-                        onEnded={() => {
-                          if (isCurrent) {
-                            recordReelWatchProgress(
-                              reelItem,
-                              reelVideoRef.current
-                            );
-                          }
-                        }}
-                        className="reel-full-video"
-                      />
-                    ) : (
-                      <div className="reel-slide-placeholder" />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="reel-side-actions">
-              <button
-                type="button"
-                className="reel-action-circle"
-                onClick={() => handleReact(activeReel._id, "like")}
-              >
-                <span>👍</span>
-                <small>
-                  {Array.isArray(activeReel.reactions)
-                    ? activeReel.reactions.length
-                    : 0}
-                </small>
+              <button type="button" onClick={() => stepReel(1)}>
+                ↓ Next
               </button>
-
-              <button
-                type="button"
-                className="reel-action-circle"
-                onClick={() => handleSharePost(activeReel)}
-              >
-                <span>↗</span>
-                <small>Share</small>
-              </button>
-
-              <button
-                type="button"
-                className="reel-action-circle"
-                onClick={() => stepReel(-1)}
-                disabled={activeReelIndex <= 0}
-                title="Previous Reel"
-                aria-label="Previous Reel"
-              >
-                ▲
-              </button>
-
-              <button
-                type="button"
-                className="reel-action-circle"
-                onClick={() => stepReel(1)}
-                disabled={activeReelIndex >= orderedShortReels.length - 1}
-                title="Next Reel"
-                aria-label="Next Reel"
-              >
-                ▼
-              </button>
-            </div>
-
-            <div className="reel-bottom-meta">
-              <strong>@{activeReel.author || "IBRIDGE Member"}</strong>
-              {activeReel.content && <p>{activeReel.content}</p>}
-              <span className="reel-swipe-hint">
-                ↑ အပေါ်ဆွဲ = နောက်တစ်ပုဒ် · ↓ အောက်ဆွဲ = အရင်တစ်ပုဒ်
-              </span>
             </div>
           </div>
         </div>

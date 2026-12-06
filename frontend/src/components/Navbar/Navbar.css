@@ -1,64 +1,80 @@
-.tech-navbar,
-.tech-navbar * {
-  box-sizing: border-box;
-}
-
+/* Game of Thrones inspired Navbar styling — Mobile & Desktop Safe */
 .tech-navbar {
   position: sticky;
   top: 0;
   z-index: 1000;
   width: 100%;
-  background-color: #050814;
-  border-bottom: 2px solid #0369a1;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.85);
-  font-family: 'Outfit', 'Segoe UI', sans-serif;
+  background: linear-gradient(180deg, rgba(16, 14, 20, 0.98), rgba(9, 8, 12, 0.97));
+  border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+  color: #f3efe6;
+  font-family: "Outfit", Georgia, serif;
+  box-sizing: border-box;
 }
 
-/* Top Info Strip */
+/* Top Citadel Info Strip */
 .tech-top-strip {
-  background: linear-gradient(90deg, #020617, #0c1938, #020617);
-  border-bottom: 1px solid rgba(56, 189, 248, 0.2);
-  padding: 5px 5vw;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  font-family: 'Courier New', monospace;
-  font-size: 11px;
-  font-weight: 800;
-  color: #38bdf8;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 28px;
+  background: linear-gradient(90deg, rgba(127, 29, 29, 0.32), rgba(14, 12, 18, 0.95), rgba(127, 29, 29, 0.25));
+  border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #d8c7a3;
+}
+
+.tech-top-strip span:first-child {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .strip-phone {
-  color: #00ff88;
+  color: #f5c84c;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-/* Main Top Bar */
+/* Main Top Tier */
 .tech-nav-main {
-  max-width: 1280px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 12px 20px;
+  padding: 14px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
+  box-sizing: border-box;
 }
 
 .tech-nav-left {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .tech-hamburger-btn {
   display: none;
-  background: #0f172a;
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  color: #38bdf8;
-  font-size: 20px;
-  padding: 6px 11px;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: rgba(22, 19, 26, 0.95);
+  color: #f5ecd7;
+  font-size: 18px;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .tech-brand-logo {
@@ -66,149 +82,204 @@
   align-items: center;
   gap: 10px;
   text-decoration: none;
+  min-width: 0;
 }
 
 .tech-brand-logo img {
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
   object-fit: contain;
-  filter: invert(1) hue-rotate(180deg) brightness(1.3);
-  mix-blend-mode: screen;
+  border: 1px solid rgba(212, 175, 55, 0.38);
+  background: #0a090d;
+  padding: 3px;
+  flex-shrink: 0;
 }
 
 .tech-brand-text {
   display: flex;
   flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
 }
 
 .brand-main {
-  font-size: 20px;
-  font-weight: 900;
-  letter-spacing: 1px;
-  color: #ffffff;
-  line-height: 1.1;
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #f5ecd7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-sub {
-  font-family: 'Courier New', monospace;
+  font-family: "JetBrains Mono", monospace;
   font-size: 10px;
-  font-weight: 800;
-  color: #00ff88;
-  letter-spacing: 1.2px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #d4af37;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Center Search Form (Tech Ace Style) */
+/* Search Bar */
+.tech-search-wrapper {
+  min-width: 0;
+  width: 100%;
+}
+
 .tech-search-form {
-  flex: 1;
-  max-width: 540px;
   display: flex;
   align-items: center;
-  background-color: #0b1120;
-  border: 1.5px solid rgba(56, 189, 248, 0.4);
-  border-radius: 12px;
+  width: 100%;
+  background: rgba(8, 7, 11, 0.92);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  border-radius: 8px;
   overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-sizing: border-box;
 }
 
 .tech-search-form:focus-within {
-  border-color: #00ff88;
-  box-shadow: 0 0 14px rgba(0, 255, 136, 0.25);
+  border-color: #f5c84c;
+  box-shadow: 0 0 16px rgba(212, 175, 55, 0.16);
 }
 
 .tech-search-input {
   flex: 1;
   min-width: 0;
-  padding: 10px 14px;
-  background: transparent;
   border: none;
+  background: transparent;
+  padding: 10px 12px;
+  color: #f5ecd7;
+  font-family: inherit;
+  font-size: 13.5px;
   outline: none;
-  color: #f8fafc;
-  font-size: 14px;
 }
 
 .tech-search-input::placeholder {
-  color: #64748b;
+  color: #8f8779;
 }
 
 .tech-search-clear {
-  background: none;
   border: none;
-  color: #94a3b8;
+  background: transparent;
+  color: #b8afa0;
   padding: 0 8px;
+  font-size: 12px;
   cursor: pointer;
-  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.tech-search-clear:hover {
+  color: #fca5a5;
 }
 
 .tech-search-submit {
-  padding: 10px 16px;
+  padding: 10px 14px;
   border: none;
-  background: linear-gradient(180deg, #38bdf8, #0284c7);
-  color: #020617;
-  font-size: 14px;
-  font-weight: 800;
+  border-left: 1px solid rgba(212, 175, 55, 0.28);
+  background: linear-gradient(180deg, #991b1b, #691111);
+  color: #fef3c7;
+  font-size: 13px;
   cursor: pointer;
+  flex-shrink: 0;
+  transition: filter 0.18s ease;
 }
 
-/* Right Cart & Account */
+.tech-search-submit:hover {
+  filter: brightness(1.15);
+}
+
+/* Right Actions: Cart & Profile */
 .tech-nav-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-shrink: 0;
 }
 
 .tech-icon-btn {
   position: relative;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background-color: #0f172a;
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  display: flex;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  background: rgba(20, 17, 25, 0.92);
+  color: #f5ecd7;
+  text-decoration: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 19px;
-  text-decoration: none;
+  font-size: 16px;
+  flex-shrink: 0;
+  transition: border-color 0.18s ease, transform 0.15s ease;
+}
+
+.tech-icon-btn:hover {
+  border-color: #f5c84c;
+  transform: translateY(-1px);
 }
 
 .tech-badge-count {
   position: absolute;
   top: -6px;
   right: -6px;
-  background-color: #00ff88;
-  color: #020617;
-  font-family: 'Courier New', monospace;
-  font-size: 11px;
-  font-weight: 900;
-  padding: 2px 6px;
-  border-radius: 50px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #b91c1c;
+  border: 1px solid #f5c84c;
+  color: #fef3c7;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .tech-signin-btn {
-  padding: 10px 18px;
-  border-radius: 12px;
-  border: 1px solid #6ee7b7;
-  border-bottom: 3px solid #065f46;
-  background: linear-gradient(180deg, #00ff88, #059669);
-  color: #020617;
-  font-size: 13px;
-  font-weight: 800;
+  padding: 9px 15px;
+  border-radius: 8px;
+  border: 1px solid #e5c158;
+  background: linear-gradient(180deg, #991b1b, #691111);
+  color: #fef3c7;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
+  flex-shrink: 0;
+  transition: filter 0.18s ease, transform 0.15s ease;
 }
 
+.tech-signin-btn:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+/* Profile Pill & Dropdown */
 .tech-profile-menu {
   position: relative;
 }
 
 .tech-profile-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 14px;
-  border-radius: 12px;
-  background-color: #0f172a;
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  color: #f8fafc;
-  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: rgba(20, 17, 25, 0.94);
+  color: #f5ecd7;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -217,131 +288,156 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: #00ff88;
+  background: #f5c84c;
+  box-shadow: 0 0 8px rgba(245, 200, 76, 0.7);
+  flex-shrink: 0;
+}
+
+.profile-name-label {
+  max-width: 110px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tech-profile-dropdown {
   position: absolute;
-  top: 115%;
+  top: calc(100% + 8px);
   right: 0;
-  width: 190px;
-  background-color: #090d1c;
-  border: 1px solid #38bdf8;
-  border-radius: 12px;
-  padding: 6px;
+  min-width: 210px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(16, 14, 20, 0.98);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.85);
   display: none;
   flex-direction: column;
   gap: 4px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.9);
-  z-index: 100;
+  z-index: 1500;
 }
 
-.tech-profile-menu:hover .tech-profile-dropdown {
+.tech-profile-menu:hover .tech-profile-dropdown,
+.tech-profile-menu:focus-within .tech-profile-dropdown {
   display: flex;
 }
 
 .tech-profile-dropdown button {
-  background: none;
-  border: none;
-  color: #e2e8f0;
-  padding: 9px 12px;
+  width: 100%;
   text-align: left;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #e6dfd1;
+  font-family: inherit;
   font-size: 13px;
   font-weight: 600;
-  border-radius: 8px;
   cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .tech-profile-dropdown button:hover {
-  background-color: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
+  background: rgba(212, 175, 55, 0.14);
+  color: #f5c84c;
 }
 
 .tech-profile-dropdown .logout-item {
-  color: #fb7185;
+  color: #fca5a5;
+  border-top: 1px solid rgba(212, 175, 55, 0.16);
+  margin-top: 4px;
+  padding-top: 10px;
 }
 
-/* Bottom Tier Navigation Bar */
+/* Bottom Navigation Links Bar */
 .tech-nav-bottom {
-  background-color: #090e1f;
-  border-top: 1px solid rgba(56, 189, 248, 0.2);
   display: flex;
-  justify-content: center;
   align-items: center;
-  gap: 8px;
-  padding: 6px 20px;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 20px 12px;
+  border-top: 1px solid rgba(212, 175, 55, 0.16);
+  background: rgba(11, 10, 14, 0.92);
+  flex-wrap: wrap;
 }
 
 .tech-nav-link {
-  background: none;
-  border: none;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #d6cfc2;
   text-decoration: none;
-  color: #cbd5e1;
-  font-size: 12.5px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  padding: 8px 14px;
-  border-radius: 9px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
 }
 
-.tech-nav-link:hover,
+.tech-nav-link:hover {
+  color: #f5c84c;
+  background: rgba(212, 175, 55, 0.08);
+  border-color: rgba(212, 175, 55, 0.25);
+}
+
 .tech-nav-link.active {
-  background-color: rgba(56, 189, 248, 0.15);
-  color: #00ff88;
+  background: linear-gradient(180deg, rgba(153, 27, 27, 0.45), rgba(88, 16, 16, 0.55));
+  border-color: #e5c158;
+  color: #fef3c7;
 }
 
-.chat-unread-pill {
-  background-color: #ef4444;
-  color: #ffffff;
-  font-size: 10.5px;
-  padding: 1px 6px;
-  border-radius: 10px;
-}
-
-/* Mobile Slide-Out Drawer */
+/* Mobile Slide-Out Drawer (Full viewport height safe) */
 .tech-drawer-backdrop {
   position: fixed;
-  inset: 0;
-  background-color: rgba(2, 6, 23, 0.82);
-  z-index: 9999;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 2500;
+  background: rgba(4, 3, 6, 0.85);
+  backdrop-filter: blur(6px);
   display: flex;
 }
 
 .tech-drawer-panel {
-  width: 270px;
-  max-width: 80vw;
-  height: 100%;
-  background-color: #090d1c;
-  border-right: 1.5px solid #38bdf8;
-  padding: 18px;
+  width: min(290px, 82vw);
+  height: 100dvh;
+  background: linear-gradient(180deg, #16131c, #0a090d);
+  border-right: 1px solid rgba(212, 175, 55, 0.35);
+  padding: 20px 16px 32px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  overflow-y: auto;
+  box-shadow: 16px 0 40px rgba(0, 0, 0, 0.85);
+  box-sizing: border-box;
 }
 
 .tech-drawer-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(56, 189, 248, 0.25);
-  font-weight: 900;
-  color: #38bdf8;
-  letter-spacing: 1px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f5c84c;
+  flex-shrink: 0;
 }
 
 .tech-drawer-close {
-  background: #ef4444;
-  color: #fff;
-  border: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  font-weight: 800;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  background: rgba(24, 21, 28, 0.9);
+  color: #f5ecd7;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -353,39 +449,39 @@
 
 .tech-drawer-links a,
 .tech-drawer-links button {
-  background: #0f172a;
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  color: #f1f5f9;
-  text-decoration: none;
-  padding: 11px 14px;
-  border-radius: 10px;
-  font-size: 13.5px;
-  font-weight: 700;
+  width: 100%;
   text-align: left;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  background: rgba(20, 17, 25, 0.85);
+  color: #f3efe6;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
   cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.tech-drawer-links a:hover,
+.tech-drawer-links button:hover {
+  border-color: #f5c84c;
+  background: rgba(153, 27, 27, 0.25);
 }
 
 .drawer-logout-btn {
-  color: #fb7185 !important;
-  border-color: rgba(244, 63, 94, 0.4) !important;
   margin-top: 8px;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+  color: #fca5a5 !important;
 }
 
-/* =========================================
-   ဖုန်း (Mobile View) Responsive
-   ========================================= */
-/* =========================================
-   ဖုန်း (Mobile View) - Navigation Bar အပြည့်အစုံ ပေါ်စေရန်
-   ========================================= */
-@media (max-width: 850px) {
+/* Tablet & Mobile Breakpoints */
+@media (max-width: 900px) {
   .tech-top-strip {
-    display: none;
-  }
-
-  .tech-hamburger-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    padding: 5px 12px;
+    font-size: 9.5px;
   }
 
   .tech-nav-main {
@@ -394,57 +490,73 @@
     gap: 10px;
   }
 
-  .tech-brand-logo img {
-    width: 34px;
-    height: 34px;
+  .tech-hamburger-btn {
+    display: inline-flex;
   }
 
-  .brand-main {
-    font-size: 16px;
-  }
-
-  .brand-sub {
-    font-size: 8.5px;
-  }
-
-  /* ဖုန်းတွင် Search Bar ကို ဒုတိယတန်း အကျယ်အပြည့် နေရာချပေးခြင်း */
-  .tech-search-form {
+  .tech-search-wrapper {
     order: 3;
-    flex-basis: 100%;
-    max-width: 100%;
+    flex: 1 1 100% !important;
+    max-width: 100% !important;
   }
 
-  .tech-search-input {
-    font-size: 16px;
-    padding: 8px 12px;
-  }
-
-  .profile-name-label {
-    max-width: 70px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* ဖုန်းထဲတွင် Navigation Links Bar ကို ဘေးတိုက်ပွတ်ဆွဲ (Swipe) ၍ ရွေးချယ်နိုင်အောင် ပြသခြင်း */
   .tech-nav-bottom {
-    display: flex !important;
-    justify-content: flex-start;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding: 6px 12px;
-    gap: 6px;
-    white-space: nowrap;
+    display: none;
   }
+}
 
-  .tech-nav-bottom::-webkit-scrollbar {
+@media (max-width: 520px) {
+  .tech-top-strip {
     display: none;
   }
 
-  .tech-nav-link {
-    flex-shrink: 0;
-    font-size: 11.5px !important;
-    padding: 6px 11px !important;
+  .tech-nav-main {
+    padding: 10px 10px;
+    gap: 8px;
+  }
+
+  .tech-nav-left {
+    gap: 8px;
+  }
+
+  .tech-brand-logo {
+    gap: 8px;
+  }
+
+  .tech-brand-logo img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-main {
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+  }
+
+  .brand-sub {
+    font-size: 9px;
+  }
+
+  .tech-nav-right {
+    gap: 6px;
+  }
+
+  .tech-icon-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+  }
+
+  .tech-signin-btn {
+    padding: 7px 10px;
+    font-size: 10.5px;
+  }
+
+  .tech-profile-pill {
+    padding: 7px 10px;
+  }
+
+  .profile-name-label {
+    display: none;
   }
 }

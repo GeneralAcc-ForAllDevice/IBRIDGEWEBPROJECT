@@ -1,29 +1,29 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import basicSsl from '@vitejs/plugin-basic-ssl'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import basicSsl from "@vitejs/plugin-basic-ssl";
 
 export default defineConfig({
   plugins: [react(), basicSsl()],
   server: {
-    host: true,
-    https: true,
+    host: "0.0.0.0",
     port: 5173,
-    allowedHosts: true,
+    https: true,
     proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:4000',
+      "/api": {
+        target: "http://127.0.0.1:4000",
         changeOrigin: true,
-        timeout: 0,
-        proxyTimeout: 0,
+        secure: false,
       },
-      '/images': {
-        target: 'http://127.0.0.1:4000',
+      "/images": {
+        target: "http://127.0.0.1:4000",
         changeOrigin: true,
+        secure: false,
       },
-      '/download': {
-        target: 'http://127.0.0.1:4000',
+      "/download": {
+        target: "http://127.0.0.1:4000",
         changeOrigin: true,
-      }
-    }
-  }
-})
+        secure: false,
+      },
+    },
+  },
+});

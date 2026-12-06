@@ -1,18 +1,25 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import "./Chat.css";
 import axios from "axios";
 import { StoreContext } from "../../context/StoreContext";
 import { toast } from "react-toastify";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
-const QUICK_EMOJIS = ["👍", "❤️", "😂", "🔥", "🔧", "💻"];
+const QUICK_EMOJIS = ["❤️", "😂", "🔥", "👍", "😭", "✨"];
 
 const Chat = () => {
   const { url, token } = useContext(StoreContext);
   const navigate = useNavigate();
   const location = useLocation();
+  const { friendId, id } = useParams();
+  const routeId = friendId || id;
 
-  const [activeTab, setActiveTab] = useState("friends");
+  const activeTab = useMemo(() => {
+    if (location.pathname.includes("/chat/requests")) return "requests";
+    if (location.pathname.includes("/chat/find")) return "all";
+    return "friends";
+  }, [location.pathname]);
+
   const [myId, setMyId] = useState("");
   const [allUsers, setAllUsers] = useState([]);
   const [myFriends, setMyFriends] = useState([]);
@@ -21,72 +28,95 @@ const Chat = () => {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
-  // Image & Profile Modal States
   const [chatImage, setChatImage] = useState(null);
+  const [chatImagePreview, setChatImagePreview] = useState(null);
   const [previewFullImg, setPreviewFullImg] = useState(null);
   const [showFriendModal, setShowFriendModal] = useState(false);
   const [friendProfileData, setFriendProfileData] = useState(null);
-  const [friendItems, setFriendItems] = useState([]);
   const [loadingProfile, setLoadingProfile] = useState(false);
 
   const chatBoxRef = useRef(null);
   const prevMsgCountRef = useRef(0);
 
-  // Search & Unread States
   const [searchUser, setSearchUser] = useState("");
   const [unreadCounts, setUnreadCounts] = useState({});
+  const [lastMessagesMap, setLastMessagesMap] = useState({});
   const [lastActivity, setLastActivity] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("chat_last_activity") || "{}"); } catch { return {}; }
+    try {
+      return JSON.parse(localStorage.getItem("chat_last_activity") || "{}");
+    } catch {
+      return {};
+    }
   });
-  const [lastReadCounts, setLastReadCounts] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("chat_read_counts") || "{}"); } catch { return {}; }
-  });
+
+  useEffect(() => {
+    if (!chatImage) {
+      setChatImagePreview(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(chatImage);
+    setChatImagePreview(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [chatImage]);
 
   const isUserOnline = (user) => {
     if (!user?.lastActive) return false;
     return Date.now() - new Date(user.lastActive).getTime() < 45000;
   };
 
-  const renderUserAvatar = (user, size = 42, showDot = true) => {
+  const renderUserAvatar = (user, size = 48, showDot = true, hasRing = false) => {
     const initial = user?.name ? user.name.charAt(0).toUpperCase() : "U";
     const online = isUserOnline(user);
 
     return (
-      <div style={{ position: "relative", width: `${size}px`, height: `${size}px`, flexShrink: 0 }}>
+      <div
+        className={`tt-avatar-wrap ${hasRing && online ? "tt-story-ring" : ""}`}
+        style={{ width: `${size}px`, height: `${size}px` }}
+      >
         {user?.avatar ? (
           <img
             src={`${url}/images/${user.avatar}`}
             alt={user.name}
-            style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover", border: "2px solid #38bdf8" }}
+            className="tt-avatar-img"
           />
         ) : (
           <div
-            style={{
-              width: "100%", height: "100%", borderRadius: "50%",
-              background: "linear-gradient(135deg, #0284c7, #38bdf8)",
-              color: "#fff", display: "flex", alignItems: "center", justifyContent: "center",
-              fontWeight: "bold", fontSize: `${Math.floor(size * 0.42)}px`
-            }}
+            className="tt-avatar-fallback"
+            style={{ fontSize: `${Math.floor(size * 0.4)}px` }}
           >
             {initial}
           </div>
         )}
-        {showDot && (
+        {showDot && online && (
           <span
+            className="tt-online-dot"
             style={{
-              position: "absolute", bottom: "0px", right: "0px",
-              width: `${Math.max(10, Math.floor(size * 0.26))}px`,
-              height: `${Math.max(10, Math.floor(size * 0.26))}px`,
-              borderRadius: "50%", backgroundColor: online ? "#22c55e" : "#64748b",
-              border: "2px solid #0f172a"
+              width: `${Math.max(11, Math.floor(size * 0.25))}px`,
+              height: `${Math.max(11, Math.floor(size * 0.25))}px`,
             }}
           />
         )}
       </div>
     );
   };
-  // GlobalVideoCall Component ကို ဖွင့်၍ Video Call စတင်ခေါ်ဆိုခြင်း
+
+  const handleSelectFriend = (friend) => {
+    if (!friend?._id) return;
+    setSelectedFriend(friend);
+    setMessages([]);
+    prevMsgCountRef.current = 0;
+    navigate(`/chat/${friend._id}`);
+  };
+
+  const handleBackToInbox = () => {
+    setSelectedFriend(null);
+    setMessages([]);
+    prevMsgCountRef.current = 0;
+    navigate("/chat/friends");
+  };
+
   const startVideoCall = () => {
     if (!selectedFriend) return;
     window.dispatchEvent(
@@ -94,47 +124,66 @@ const Chat = () => {
     );
   };
 
-  // Real-time Message Fetching
-  const fetchMessages = async (otherId) => {
-    if (!otherId || !token) return;
-    try {
-      const res = await axios.post(
-        `${url}/api/chat/messages`,
-        { otherUserId: otherId },
-        { headers: { token } }
-      );
-      if (res.data.success) {
-        const msgs = res.data.data || [];
-        setMessages((prev) => {
-          if (prev.length === msgs.length && prev[prev.length - 1]?._id === msgs[msgs.length - 1]?._id) {
-            return prev;
+  const fetchMessages = useCallback(
+    async (otherId) => {
+      if (!otherId || !token) return;
+      try {
+        const res = await axios.post(
+          `${url}/api/chat/messages`,
+          { otherUserId: otherId },
+          { headers: { token } }
+        );
+        if (res.data?.success) {
+          const msgs = res.data.data || [];
+          setMessages((prev) => {
+            if (
+              prev.length === msgs.length &&
+              prev[prev.length - 1]?._id === msgs[msgs.length - 1]?._id
+            ) {
+              return prev;
+            }
+            return msgs;
+          });
+
+          if (msgs.length > 0) {
+            setLastMessagesMap((prev) => ({
+              ...prev,
+              [otherId]: msgs[msgs.length - 1],
+            }));
           }
-          return msgs;
-        });
 
-        const incomingCount = msgs.filter((m) => m.senderId === otherId).length;
-        setLastReadCounts((prev) => {
-          const updated = { ...prev, [otherId]: incomingCount };
-          localStorage.setItem("chat_read_counts", JSON.stringify(updated));
-          return updated;
-        });
-        setUnreadCounts((prev) => ({ ...prev, [otherId]: 0 }));
-      }
-    } catch (error) {}
-  };
+          const incomingCount = msgs.filter((m) => m.senderId === otherId).length;
+          try {
+            const currentReads = JSON.parse(localStorage.getItem("chat_read_counts") || "{}");
+            const updated = { ...currentReads, [otherId]: incomingCount };
+            localStorage.setItem("chat_read_counts", JSON.stringify(updated));
+          } catch {}
+          setUnreadCounts((prev) => ({ ...prev, [otherId]: 0 }));
+        }
+      } catch (error) {}
+    },
+    [url, token]
+  );
 
-  // Refresh မလိုဘဲ ချက်ချင်း စာပို့ပြသခြင်း (Instant Optimistic Update)
   const sendMessageInstant = async (msgText, imgFile = null) => {
-    if ((!msgText.trim() && !imgFile) || !selectedFriend || sending) return;
+    const cleanText = (msgText || "").trim();
+    if ((!cleanText && !imgFile) || !selectedFriend?._id || sending) return;
+
+    if (!token) {
+      toast.error("Login token မရှိပါ — ပြန်လည် Login ဝင်ပါ");
+      return;
+    }
 
     const tempId = `temp_${Date.now()}`;
+    const tempImgUrl = imgFile ? URL.createObjectURL(imgFile) : null;
+
     const optimisticMsg = {
       _id: tempId,
-      senderId: myId,
+      senderId: myId || "__me__",
       receiverId: selectedFriend._id,
-      text: msgText,
-      image: null,
-      tempPreview: imgFile ? URL.createObjectURL(imgFile) : null,
+      text: cleanText,
+      hasImage: Boolean(imgFile),
+      tempPreview: tempImgUrl,
       createdAt: new Date().toISOString(),
       isSending: true,
     };
@@ -142,27 +191,38 @@ const Chat = () => {
     setMessages((prev) => [...prev, optimisticMsg]);
     setText("");
     setChatImage(null);
+    setShowEmojiPicker(false);
     setSending(true);
 
     const formData = new FormData();
     formData.append("receiverId", selectedFriend._id);
-    formData.append("text", msgText);
-    if (imgFile) formData.append("image", imgFile);
+    formData.append("text", cleanText);
+    if (imgFile) formData.append("image", imgFile, imgFile.name);
 
     try {
-      const res = await axios.post(`${url}/api/chat/send`, formData, { headers: { token } });
-      if (res.data.success) {
+      const res = await axios.post(`${url}/api/chat/send`, formData, {
+        headers: { token },
+      });
+
+      if (res.data?.success) {
         const updatedAct = { ...lastActivity, [selectedFriend._id]: Date.now() };
         setLastActivity(updatedAct);
         localStorage.setItem("chat_last_activity", JSON.stringify(updatedAct));
         await fetchMessages(selectedFriend._id);
+        if (tempImgUrl) URL.revokeObjectURL(tempImgUrl);
       } else {
-        toast.error(res.data.message || "စာပို့မရပါ");
+        toast.error(res.data?.message || "စာပို့မရပါ");
         setMessages((prev) => prev.filter((m) => m._id !== tempId));
+        if (tempImgUrl) URL.revokeObjectURL(tempImgUrl);
       }
     } catch (error) {
-      toast.error("စာပို့မရပါ");
+      const errMsg =
+        error?.response?.data?.message ||
+        error?.message ||
+        "စာပို့ရာတွင် Network / Server အမှားရှိပါသည်";
+      toast.error(errMsg);
       setMessages((prev) => prev.filter((m) => m._id !== tempId));
+      if (tempImgUrl) URL.revokeObjectURL(tempImgUrl);
     } finally {
       setSending(false);
     }
@@ -173,66 +233,96 @@ const Chat = () => {
     sendMessageInstant(text, chatImage);
   };
 
-  const handleOpenFriendProfile = async (friendId) => {
+  const handleOpenFriendProfile = async (friendIdToView) => {
     setShowFriendModal(true);
     setLoadingProfile(true);
+    setFriendProfileData(null);
     try {
-      const res = await axios.post(`${url}/api/chat/friend-profile`, { friendId }, { headers: { token } });
-      if (res.data.success) {
+      const res = await axios.post(
+        `${url}/api/chat/friend-profile`,
+        { friendId: friendIdToView },
+        { headers: { token } }
+      );
+      if (res.data?.success) {
         setFriendProfileData(res.data.profile);
-        setFriendItems(res.data.items || []);
       }
-    } catch (error) {} finally {
+    } catch (error) {
+    } finally {
       setLoadingProfile(false);
     }
   };
-  const fetchData = async () => {
+
+  const fetchData = useCallback(async () => {
     if (!token) return;
     try {
       const res = await axios.get(`${url}/api/chat/users`, { headers: { token } });
-      if (res.data.success) {
-        setMyId(res.data.myId);
+      if (res.data?.success) {
+        setMyId(res.data.myId || "");
         const users = res.data.allUsers || [];
         const friends = res.data.myFriends || [];
         setAllUsers(users);
         setMyFriends(friends);
         setMyRequests(res.data.myRequests || []);
 
-        if (selectedFriend) {
-          const updatedSelected = users.find((u) => u._id === selectedFriend._id);
-          if (updatedSelected) setSelectedFriend(updatedSelected);
+        if (routeId && !["friends", "requests", "find"].includes(routeId)) {
+          const matchedUser = users.find((u) => u._id === routeId);
+          if (matchedUser) {
+            setSelectedFriend((prev) =>
+              prev?._id === matchedUser._id ? prev : matchedUser
+            );
+          }
         }
-        if (location.state?.sellerId && !selectedFriend) {
+
+        if (location.state?.sellerId && !routeId) {
           const targetSeller = users.find((u) => u._id === location.state.sellerId);
           if (targetSeller) {
             if (friends.includes(targetSeller._id)) {
-              setActiveTab("friends");
               setSelectedFriend(targetSeller);
+              navigate(`/chat/${targetSeller._id}`, { replace: true });
             } else {
-              setActiveTab("all");
+              navigate("/chat/find", { replace: true });
               setSearchUser(targetSeller.name || "");
             }
           }
         }
       }
     } catch (error) {}
-  };
+  }, [url, token, routeId, location.state, navigate]);
 
-  const checkAllFriendsActivity = async () => {
+  useEffect(() => {
+    if (!routeId || ["friends", "requests", "find"].includes(routeId)) {
+      setSelectedFriend(null);
+      return;
+    }
+    if (allUsers.length > 0) {
+      const found = allUsers.find((u) => u._id === routeId);
+      if (found) {
+        setSelectedFriend((prev) => (prev?._id === found._id ? prev : found));
+      }
+    }
+  }, [routeId, allUsers]);
+
+  const checkAllFriendsActivity = useCallback(async () => {
     if (!token || myFriends.length === 0) return;
     const savedReads = JSON.parse(localStorage.getItem("chat_read_counts") || "{}");
     const savedAct = JSON.parse(localStorage.getItem("chat_last_activity") || "{}");
     let hasActChange = false;
     const newUnreads = {};
+    const newLastMsgs = {};
 
     await Promise.all(
       myFriends.map(async (fId) => {
         try {
-          const res = await axios.post(`${url}/api/chat/messages`, { otherUserId: fId }, { headers: { token } });
-          if (res.data.success) {
+          const res = await axios.post(
+            `${url}/api/chat/messages`,
+            { otherUserId: fId },
+            { headers: { token } }
+          );
+          if (res.data?.success) {
             const msgs = res.data.data || [];
             const incomingMsgs = msgs.filter((m) => m.senderId === fId);
             const readSoFar = savedReads[fId] || 0;
+
             if (selectedFriend?._id === fId) {
               savedReads[fId] = incomingMsgs.length;
               newUnreads[fId] = 0;
@@ -240,9 +330,13 @@ const Chat = () => {
               const diff = incomingMsgs.length - readSoFar;
               newUnreads[fId] = diff > 0 ? diff : 0;
             }
+
             if (msgs.length > 0) {
               const lastMsg = msgs[msgs.length - 1];
-              const msgTime = lastMsg.createdAt ? new Date(lastMsg.createdAt).getTime() : msgs.length;
+              newLastMsgs[fId] = lastMsg;
+              const msgTime = lastMsg.createdAt
+                ? new Date(lastMsg.createdAt).getTime()
+                : msgs.length;
               if ((savedAct[fId] || 0) < msgTime) {
                 savedAct[fId] = msgTime;
                 hasActChange = true;
@@ -252,13 +346,15 @@ const Chat = () => {
         } catch (err) {}
       })
     );
+
     localStorage.setItem("chat_read_counts", JSON.stringify(savedReads));
     setUnreadCounts(newUnreads);
+    setLastMessagesMap((prev) => ({ ...prev, ...newLastMsgs }));
     if (hasActChange) {
       localStorage.setItem("chat_last_activity", JSON.stringify(savedAct));
       setLastActivity({ ...savedAct });
     }
-  };
+  }, [token, myFriends, selectedFriend, url]);
 
   useEffect(() => {
     if (!token) {
@@ -269,33 +365,40 @@ const Chat = () => {
       const userInterval = setInterval(fetchData, 10000);
       return () => clearInterval(userInterval);
     }
-  }, [token, navigate]);
+  }, [token, navigate, fetchData]);
 
   useEffect(() => {
     if (!token || myFriends.length === 0) return;
     checkAllFriendsActivity();
     const bgInterval = setInterval(checkAllFriendsActivity, 6000);
     return () => clearInterval(bgInterval);
-  }, [token, myFriends, selectedFriend]);
+  }, [token, myFriends, checkAllFriendsActivity]);
 
   useEffect(() => {
     if (!selectedFriend) return;
     fetchMessages(selectedFriend._id);
-    const interval = setInterval(() => fetchMessages(selectedFriend._id), 1200);
+    const interval = setInterval(() => fetchMessages(selectedFriend._id), 1500);
     return () => clearInterval(interval);
-  }, [selectedFriend]);
+  }, [selectedFriend, fetchMessages]);
 
   useEffect(() => {
     if (chatBoxRef.current && messages.length !== prevMsgCountRef.current) {
-      chatBoxRef.current.scrollTop = chatBoxRef.current.scrollHeight;
+      chatBoxRef.current.scrollTo({
+        top: chatBoxRef.current.scrollHeight,
+        behavior: prevMsgCountRef.current === 0 ? "auto" : "smooth",
+      });
       prevMsgCountRef.current = messages.length;
     }
   }, [messages]);
 
   const handleAddFriend = async (targetUserId) => {
     try {
-      const res = await axios.post(`${url}/api/chat/add-friend`, { targetUserId }, { headers: { token } });
-      if (res.data.success) {
+      const res = await axios.post(
+        `${url}/api/chat/add-friend`,
+        { targetUserId },
+        { headers: { token } }
+      );
+      if (res.data?.success) {
         toast.success(res.data.message);
         fetchData();
       }
@@ -304,244 +407,552 @@ const Chat = () => {
 
   const handleAcceptFriend = async (requesterId) => {
     try {
-      const res = await axios.post(`${url}/api/chat/accept-friend`, { requesterId }, { headers: { token } });
-      if (res.data.success) {
+      const res = await axios.post(
+        `${url}/api/chat/accept-friend`,
+        { requesterId },
+        { headers: { token } }
+      );
+      if (res.data?.success) {
         toast.success(res.data.message);
         fetchData();
       }
     } catch (error) {}
   };
 
-  const friendUsers = allUsers
-    .filter((u) => myFriends.includes(u._id))
-    .sort((a, b) => {
-      const unreadA = unreadCounts[a._id] || 0;
-      const unreadB = unreadCounts[b._id] || 0;
-      if (unreadB !== unreadA) return unreadB - unreadA;
-      return (lastActivity[b._id] || 0) - (lastActivity[a._id] || 0);
+  const friendUsers = useMemo(() => {
+    return allUsers
+      .filter((u) => myFriends.includes(u._id))
+      .sort((a, b) => {
+        const unreadA = unreadCounts[a._id] || 0;
+        const unreadB = unreadCounts[b._id] || 0;
+        if (unreadB !== unreadA) return unreadB - unreadA;
+        return (lastActivity[b._id] || 0) - (lastActivity[a._id] || 0);
+      });
+  }, [allUsers, myFriends, unreadCounts, lastActivity]);
+
+  const requestUsers = useMemo(
+    () => allUsers.filter((u) => myRequests.includes(u._id)),
+    [allUsers, myRequests]
+  );
+
+  const filteredFindUsers = useMemo(() => {
+    return allUsers.filter((u) => {
+      if (u._id === myId) return false;
+      const query = searchUser.toLowerCase().trim();
+      if (!query) return true;
+      return (
+        (u.name && u.name.toLowerCase().includes(query)) ||
+        (u.email && u.email.toLowerCase().includes(query))
+      );
     });
+  }, [allUsers, myId, searchUser]);
 
-  const requestUsers = allUsers.filter((u) => myRequests.includes(u._id));
-  const filteredFindUsers = allUsers.filter((u) => {
-    if (u._id === myId) return false;
-    const query = searchUser.toLowerCase().trim();
-    if (!query) return true;
-    return (u.name && u.name.toLowerCase().includes(query)) || (u.email && u.email.toLowerCase().includes(query));
-  });
   const totalUnread = Object.values(unreadCounts).reduce((sum, c) => sum + c, 0);
-  return (
-    <div className="chat-page">
-      <div className={`chat-container ${selectedFriend ? "mobile-chat-open" : ""}`}>
-        
-        {/* ဘယ်ဘက်ခြမ်း Sidebar */}
-        <div className="chat-sidebar">
-          <div className="chat-tabs">
-            <button className={`chat-tab-btn ${activeTab === "friends" ? "active" : ""}`} onClick={() => setActiveTab("friends")}>
-              Friends ({friendUsers.length}) {totalUnread > 0 && `• ${totalUnread}`}
-            </button>
-            <button className={`chat-tab-btn ${activeTab === "requests" ? "active" : ""}`} onClick={() => setActiveTab("requests")}>
-              Requests ({requestUsers.length})
-            </button>
-            <button className={`chat-tab-btn ${activeTab === "all" ? "active" : ""}`} onClick={() => setActiveTab("all")}>
-              Find Users
-            </button>
-          </div>
 
-          {activeTab === "all" && (
-            <div style={{ padding: "10px 12px 4px 12px" }}>
-              <input
-                type="text"
-                value={searchUser}
-                onChange={(e) => setSearchUser(e.target.value)}
-                placeholder="🔍 နာမည် သို့မဟုတ် Email ဖြင့် ရှာရန်..."
-                style={{ width: "100%", padding: "9px 14px", borderRadius: "10px", border: "1px solid rgba(56, 189, 248, 0.5)", background: "#020617", color: "#38bdf8", fontSize: "14px", outline: "none" }}
-              />
+  const formatShortTime = (isoString) => {
+    if (!isoString) return "";
+    const date = new Date(isoString);
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  };
+
+  const modalUser =
+    friendProfileData ||
+    allUsers.find((u) => u._id === selectedFriend?._id) ||
+    selectedFriend;
+
+  return (
+    <div className="tt-chat-page">
+      <div className={`tt-chat-shell ${selectedFriend ? "is-chat-open" : ""}`}>
+        <aside className="tt-sidebar">
+          <header className="tt-sidebar-header">
+            <button
+              type="button"
+              className="tt-icon-btn"
+              onClick={() => navigate("/")}
+              aria-label="Back to Home"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+            </button>
+
+            <div className="tt-header-title-wrap">
+              <h1>Inbox</h1>
+              {totalUnread > 0 && <span className="tt-total-pill">{totalUnread}</span>}
+            </div>
+
+            <button
+              type="button"
+              className="tt-icon-btn"
+              onClick={() => navigate("/chat/find")}
+              aria-label="Discover People"
+            >
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="8.5" cy="7" r="4" />
+                <line x1="20" y1="8" x2="20" y2="14" />
+                <line x1="23" y1="11" x2="17" y2="11" />
+              </svg>
+            </button>
+          </header>
+
+          {friendUsers.length > 0 && (
+            <div className="tt-stories-row">
+              {friendUsers.slice(0, 12).map((u) => (
+                <button
+                  key={u._id}
+                  type="button"
+                  className="tt-story-item"
+                  onClick={() => handleSelectFriend(u)}
+                >
+                  {renderUserAvatar(u, 54, true, true)}
+                  <span className="tt-story-name">{u.name?.split(" ")[0]}</span>
+                </button>
+              ))}
             </div>
           )}
 
-          <div className="user-list-scroll">
-            {activeTab === "friends" && (friendUsers.length > 0 ? friendUsers.map((u) => {
-              const unread = unreadCounts[u._id] || 0;
-              const online = isUserOnline(u);
-              return (
-                <div key={u._id} onClick={() => setSelectedFriend(u)} className={`user-card-item clickable ${selectedFriend?._id === u._id ? "selected" : ""}`}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "12px", overflow: "hidden" }}>
-                    {renderUserAvatar(u, 42, true)}
-                    <div className="user-card-info">
-                      <h4>{u.name}</h4>
-                      <small style={{ color: online ? "#22c55e" : "#94a3b8" }}>{online ? "● Active now" : u.email}</small>
-                    </div>
-                  </div>
-                  {unread > 0 ? (
-                    <span style={{ background: "linear-gradient(135deg, #00ff88, #059669)", color: "#020617", fontWeight: "800", fontSize: "12px", minWidth: "24px", height: "24px", padding: "0 7px", borderRadius: "50px", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 12px #00ff88", flexShrink: 0 }}>
-                      {unread}
-                    </span>
-                  ) : <span className="badge-status">Chat</span>}
-                </div>
-              );
-            }) : <p style={{ textAlign: "center", color: "#94a3b8", fontSize: "13px", marginTop: "20px" }}>သူငယ်ချင်း မရှိသေးပါ။</p>)}
+          <nav className="tt-tabs">
+            <button
+              type="button"
+              className={`tt-tab ${activeTab === "friends" ? "active" : ""}`}
+              onClick={() => {
+                setSelectedFriend(null);
+                navigate("/chat/friends");
+              }}
+            >
+              Messages
+            </button>
+            <button
+              type="button"
+              className={`tt-tab ${activeTab === "requests" ? "active" : ""}`}
+              onClick={() => {
+                setSelectedFriend(null);
+                navigate("/chat/requests");
+              }}
+            >
+              Requests
+              {requestUsers.length > 0 && (
+                <span className="tt-tab-dot">{requestUsers.length}</span>
+              )}
+            </button>
+            <button
+              type="button"
+              className={`tt-tab ${activeTab === "all" ? "active" : ""}`}
+              onClick={() => {
+                setSelectedFriend(null);
+                navigate("/chat/find");
+              }}
+            >
+              Discover
+            </button>
+          </nav>
 
-            {activeTab === "requests" && (requestUsers.length > 0 ? requestUsers.map((u) => (
-              <div key={u._id} className="user-card-item">
-                <div onClick={() => handleOpenFriendProfile(u._id)} style={{ display: "flex", alignItems: "center", gap: "12px", overflow: "hidden", cursor: "pointer" }}>
-                  {renderUserAvatar(u, 42, true)}
-                  <div className="user-card-info"><h4>{u.name}</h4><small>{u.email}</small></div>
-                </div>
-                <button onClick={() => handleAcceptFriend(u._id)} className="btn-accept-fri">Accept</button>
+          {activeTab === "all" && (
+            <div className="tt-search-wrap">
+              <div className="tt-search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a8b91" strokeWidth="2.2">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input
+                  type="text"
+                  value={searchUser}
+                  onChange={(e) => setSearchUser(e.target.value)}
+                  placeholder="Search name or email..."
+                />
+                {searchUser && (
+                  <button type="button" onClick={() => setSearchUser("")} className="tt-clear-search">
+                    ✕
+                  </button>
+                )}
               </div>
-            )) : <p style={{ textAlign: "center", color: "#94a3b8", fontSize: "13px", marginTop: "20px" }}>Friend Request အသစ် မရှိပါ။</p>)}
+            </div>
+          )}
 
-            {activeTab === "all" && (filteredFindUsers.length > 0 ? filteredFindUsers.map((u) => {
-              const isFriend = myFriends.includes(u._id);
-              const isSent = u.friendRequests && u.friendRequests.includes(myId);
-              const isIncoming = myRequests.includes(u._id);
-              return (
-                <div key={u._id} className="user-card-item">
-                  <div onClick={() => handleOpenFriendProfile(u._id)} style={{ display: "flex", alignItems: "center", gap: "12px", overflow: "hidden", cursor: "pointer" }}>
-                    {renderUserAvatar(u, 42, true)}
-                    <div className="user-card-info"><h4>{u.name}</h4><small>{u.email}</small></div>
-                  </div>
-                  {isFriend ? <span className="badge-status">Friend</span> : isIncoming ? (
-                    <button onClick={() => handleAcceptFriend(u._id)} className="btn-accept-fri">Accept</button>
-                  ) : isSent ? <span className="badge-status">Sent</span> : (
-                    <button onClick={() => handleAddFriend(u._id)} className="btn-add-fri">+ Add</button>
-                  )}
+          <div className="tt-list-scroll">
+            {activeTab === "friends" &&
+              (friendUsers.length > 0 ? (
+                friendUsers.map((u) => {
+                  const unread = unreadCounts[u._id] || 0;
+                  const online = isUserOnline(u);
+                  const lastMsg = lastMessagesMap[u._id];
+                  const previewText = lastMsg
+                    ? lastMsg.hasImage && !lastMsg.text
+                      ? "📷 Sent a photo"
+                      : `${lastMsg.senderId === myId ? "You: " : ""}${lastMsg.text}`
+                    : online
+                    ? "Active now"
+                    : "Tap to chat";
+
+                  return (
+                    <div
+                      key={u._id}
+                      onClick={() => handleSelectFriend(u)}
+                      className={`tt-user-row ${selectedFriend?._id === u._id ? "selected" : ""}`}
+                    >
+                      {renderUserAvatar(u, 52, true, false)}
+                      <div className="tt-user-meta">
+                        <div className="tt-user-top-line">
+                          <h4>{u.name}</h4>
+                          {lastMsg?.createdAt && (
+                            <span className="tt-time-label">
+                              {formatShortTime(lastMsg.createdAt)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="tt-user-bottom-line">
+                          <p className={unread > 0 ? "tt-unread-preview" : ""}>{previewText}</p>
+                          {unread > 0 && <span className="tt-unread-badge">{unread}</span>}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="tt-empty-list">
+                  <p>No messages yet</p>
+                  <button type="button" onClick={() => navigate("/chat/find")} className="tt-pink-btn">
+                    Find Friends
+                  </button>
                 </div>
-              );
-            }) : <p style={{ textAlign: "center", color: "#94a3b8", fontSize: "13px", marginTop: "20px" }}>User ရှာမတွေ့ပါ။</p>)}
+              ))}
+
+            {activeTab === "requests" &&
+              (requestUsers.length > 0 ? (
+                requestUsers.map((u) => (
+                  <div key={u._id} className="tt-user-row">
+                    <div
+                      onClick={() => handleOpenFriendProfile(u._id)}
+                      className="tt-user-click-area"
+                    >
+                      {renderUserAvatar(u, 52, true, false)}
+                      <div className="tt-user-meta">
+                        <h4>{u.name}</h4>
+                        <p>{u.email}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleAcceptFriend(u._id)}
+                      className="tt-pink-btn"
+                    >
+                      Follow back
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <div className="tt-empty-list">
+                  <p>No new friend requests</p>
+                </div>
+              ))}
+
+            {activeTab === "all" &&
+              (filteredFindUsers.length > 0 ? (
+                filteredFindUsers.map((u) => {
+                  const isFriend = myFriends.includes(u._id);
+                  const isSent = u.friendRequests && u.friendRequests.includes(myId);
+                  const isIncoming = myRequests.includes(u._id);
+
+                  return (
+                    <div key={u._id} className="tt-user-row">
+                      <div
+                        onClick={() => handleOpenFriendProfile(u._id)}
+                        className="tt-user-click-area"
+                      >
+                        {renderUserAvatar(u, 52, true, false)}
+                        <div className="tt-user-meta">
+                          <h4>{u.name}</h4>
+                          <p>{u.email}</p>
+                        </div>
+                      </div>
+                      {isFriend ? (
+                        <button
+                          type="button"
+                          onClick={() => handleSelectFriend(u)}
+                          className="tt-ghost-btn"
+                        >
+                          Message
+                        </button>
+                      ) : isIncoming ? (
+                        <button
+                          type="button"
+                          onClick={() => handleAcceptFriend(u._id)}
+                          className="tt-pink-btn"
+                        >
+                          Accept
+                        </button>
+                      ) : isSent ? (
+                        <span className="tt-sent-tag">Requested</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleAddFriend(u._id)}
+                          className="tt-pink-btn"
+                        >
+                          Follow
+                        </button>
+                      )}
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="tt-empty-list">
+                  <p>No users found</p>
+                </div>
+              ))}
           </div>
-        </div>
-        {/* ညာဘက်ခြမ်း Chat Main Area */}
-        <div className="chat-main">
+        </aside>
+
+        <main className="tt-chat-room">
           {selectedFriend ? (
             <>
-              <div className="chat-header">
+              <header className="tt-room-header">
                 <button
                   type="button"
-                  className="mobile-back-btn"
-                  onClick={() => setSelectedFriend(null)}
+                  className="tt-icon-btn tt-mobile-back"
+                  onClick={handleBackToInbox}
+                  aria-label="Back to Inbox"
                 >
-                  ←
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M15 18l-6-6 6-6" />
+                  </svg>
                 </button>
 
                 <div
                   onClick={() => handleOpenFriendProfile(selectedFriend._id)}
-                  style={{ display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", minWidth: 0, flex: 1 }}
+                  className="tt-room-user"
                 >
-                  {renderUserAvatar(selectedFriend, 38, true)}
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: "6px" }}>
-                      <span className="chat-friend-name">{selectedFriend.name}</span>
-                      <span className="view-profile-tag" style={{ fontSize: "11px", color: "#38bdf8", fontWeight: "normal" }}>(Profile)</span>
-                    </h3>
-                    <small style={{ color: isUserOnline(selectedFriend) ? "#22c55e" : "#94a3b8", display: "block", fontSize: "11px" }}>
-                      {isUserOnline(selectedFriend) ? "● Active now" : "Offline"}
-                    </small>
+                  {renderUserAvatar(selectedFriend, 40, true, false)}
+                  <div className="tt-room-user-info">
+                    <h3>{selectedFriend.name}</h3>
+                    <span className={isUserOnline(selectedFriend) ? "online" : ""}>
+                      {isUserOnline(selectedFriend) ? "Active now" : "Offline"}
+                    </span>
                   </div>
                 </div>
 
-                {/* GlobalVideoCall ကို ခေါ်ဆိုမည့် ခလုတ် */}
-                <button type="button" className="vc-call-btn" onClick={startVideoCall}>
-                  <span>📹</span>
-                  <span>VC Call</span>
-                </button>
-              </div>
+                <div className="tt-room-actions">
+                  <button
+                    type="button"
+                    className="tt-icon-btn tt-vc-btn"
+                    onClick={startVideoCall}
+                    title="Start Video Call"
+                    aria-label="Start Video Call"
+                  >
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      <polygon points="23 7 16 12 23 17 23 7" />
+                      <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="tt-icon-btn"
+                    onClick={() => handleOpenFriendProfile(selectedFriend._id)}
+                    title="Profile Info"
+                    aria-label="Profile Info"
+                  >
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <circle cx="12" cy="12" r="1" />
+                      <circle cx="19" cy="12" r="1" />
+                      <circle cx="5" cy="12" r="1" />
+                    </svg>
+                  </button>
+                </div>
+              </header>
 
-              {/* Messages Box */}
-              <div className="chat-messages-box" ref={chatBoxRef}>
-                {messages.map((m) => {
-                  const isMe = m.senderId === myId;
-                  const timeStr = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+              <div className="tt-messages-feed" ref={chatBoxRef}>
+                <div className="tt-chat-intro">
+                  {renderUserAvatar(selectedFriend, 74, false, false)}
+                  <h4>{selectedFriend.name}</h4>
+                  <p>{selectedFriend.email}</p>
+                  <button
+                    type="button"
+                    className="tt-ghost-btn"
+                    onClick={() => handleOpenFriendProfile(selectedFriend._id)}
+                  >
+                    View profile
+                  </button>
+                </div>
+
+                {messages.map((m, idx) => {
+                  const isMe = myId
+                    ? m.senderId === myId || m.senderId === "__me__"
+                    : m.senderId !== selectedFriend._id;
+                  const nextMsg = messages[idx + 1];
+                  const isLastInGroup = !nextMsg || nextMsg.senderId !== m.senderId;
+                  const timeStr = formatShortTime(m.createdAt);
+                  const imgSrc = m.tempPreview || `${url}/api/chat/image/${m._id}`;
+
                   return (
                     <div
                       key={m._id}
-                      style={{
-                        display: "flex", alignItems: "flex-end", gap: "8px",
-                        alignSelf: isMe ? "flex-end" : "flex-start", maxWidth: "82%",
-                        opacity: m.isSending ? 0.7 : 1
-                      }}
+                      className={`tt-msg-row ${isMe ? "me" : "other"} ${
+                        isLastInGroup ? "group-end" : ""
+                      }`}
                     >
-                      {!isMe && renderUserAvatar(selectedFriend, 28, false)}
-                      <div className={`msg-bubble ${isMe ? "msg-me" : "msg-other"}`} style={{ maxWidth: "100%", display: "flex", flexDirection: "column", gap: "4px" }}>
-                        {(m.image || m.tempPreview) && (
+                      {!isMe && (
+                        <div className="tt-msg-avatar-slot">
+                          {isLastInGroup && renderUserAvatar(selectedFriend, 30, false, false)}
+                        </div>
+                      )}
+
+                      <div className={`tt-bubble ${isMe ? "me" : "other"} ${m.isSending ? "sending" : ""}`}>
+                        {(m.hasImage || m.tempPreview) && (
                           <img
-                            src={m.tempPreview || `${url}/images/${m.image}`}
-                            alt="attachment"
-                            onClick={() => !m.tempPreview && setPreviewFullImg(`${url}/images/${m.image}`)}
-                            style={{ maxWidth: "210px", maxHeight: "210px", borderRadius: "10px", objectFit: "cover", cursor: "pointer" }}
+                            src={imgSrc}
+                            alt="Sent media"
+                            className="tt-bubble-img"
+                            onClick={() =>
+                              !m.tempPreview && setPreviewFullImg(imgSrc)
+                            }
                           />
                         )}
-                        {m.text && <span>{m.text}</span>}
-                        <span style={{ fontSize: "9.5px", opacity: 0.7, alignSelf: "flex-end", fontFamily: "monospace" }}>
-                          {m.isSending ? "Sending..." : timeStr}
-                        </span>
+                        {m.text && <p className="tt-bubble-text">{m.text}</p>}
+                        {isLastInGroup && (
+                          <span className="tt-bubble-time">
+                            {m.isSending ? "Sending..." : timeStr}
+                          </span>
+                        )}
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              {/* Quick Emoji Bar */}
-              <div className="quick-emoji-bar">
-                {QUICK_EMOJIS.map((em) => (
-                  <button key={em} type="button" onClick={() => sendMessageInstant(em)} className="quick-emoji-btn">
-                    {em}
-                  </button>
-                ))}
-              </div>
-
-              {chatImage && (
-                <div style={{ padding: "8px 14px", background: "#0f172a", borderTop: "1px solid #1e293b", display: "flex", alignItems: "center", gap: "12px" }}>
-                  <img src={URL.createObjectURL(chatImage)} alt="Preview" style={{ width: "48px", height: "48px", borderRadius: "8px", objectFit: "cover" }} />
-                  <span style={{ color: "#38bdf8", fontSize: "12.5px", flex: 1 }}>ပုံပို့ရန် အသင့်ဖြစ်ပါပြီ</span>
-                  <button type="button" onClick={() => setChatImage(null)} style={{ background: "#ef4444", color: "#fff", border: "none", borderRadius: "6px", padding: "4px 10px" }}>✕</button>
+              {showEmojiPicker && (
+                <div className="tt-emoji-strip">
+                  {QUICK_EMOJIS.map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      onClick={() => sendMessageInstant(em)}
+                      className="tt-emoji-btn"
+                    >
+                      {em}
+                    </button>
+                  ))}
                 </div>
               )}
 
-              <form onSubmit={handleSend} className="chat-input-form">
-                <label style={{ cursor: "pointer", fontSize: "20px", padding: "0 6px", display: "flex", alignItems: "center" }}>
-                  📷
-                  <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => { if (e.target.files?.item(0)) setChatImage(e.target.files.item(0)); }} />
+              {chatImagePreview && (
+                <div className="tt-attachment-bar">
+                  <img src={chatImagePreview} alt="Upload preview" />
+                  <span>Ready to send photo</span>
+                  <button type="button" onClick={() => setChatImage(null)}>
+                    ✕
+                  </button>
+                </div>
+              )}
+
+              <form onSubmit={handleSend} className="tt-input-footer">
+                <label className="tt-circle-action" aria-label="Attach photo">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="3" ry="3" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <polyline points="21 15 16 10 5 21" />
+                  </svg>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      if (e.target.files?.item(0)) setChatImage(e.target.files.item(0));
+                    }}
+                  />
                 </label>
-                <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="စာရိုက်ထည့်ပါ..." />
-                <button type="submit" disabled={sending}>Send</button>
+
+                <div className="tt-pill-input-wrap">
+                  <input
+                    type="text"
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    placeholder="Send a message..."
+                    enterKeyHint="send"
+                  />
+                  <button
+                    type="button"
+                    className="tt-inline-emoji-toggle"
+                    onClick={() => setShowEmojiPicker((prev) => !prev)}
+                    aria-label="Toggle Quick Emojis"
+                  >
+                    😊
+                  </button>
+                </div>
+
+                {(text.trim() || chatImage) && (
+                  <button
+                    type="submit"
+                    disabled={sending}
+                    className="tt-send-circle-btn"
+                    aria-label="Send"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                    </svg>
+                  </button>
+                )}
               </form>
             </>
           ) : (
-            <div className="chat-empty-state">
-              စကားပြောလိုသော သူငယ်ချင်းကို ဘယ်ဘက် "Friends" စာရင်းမှ ရွေးချယ်ပါ
+            <div className="tt-empty-room">
+              <p>Select a friend from the inbox to start chatting</p>
             </div>
           )}
-        </div>
+        </main>
       </div>
 
-      {/* Image Fullscreen Modal */}
-      {previewFullImg && (
-        <div onClick={() => setPreviewFullImg(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.9)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: "16px" }}>
-          <img src={previewFullImg} alt="Full" style={{ maxWidth: "95%", maxHeight: "90%", borderRadius: "12px" }} />
+      {showFriendModal && (
+        <div
+          className="tt-modal-backdrop"
+          onClick={() => setShowFriendModal(false)}
+        >
+          <div className="tt-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="tt-modal-head">
+              <h3>Profile Info</h3>
+              <button
+                type="button"
+                className="tt-modal-close"
+                onClick={() => setShowFriendModal(false)}
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+            </div>
+            {loadingProfile ? (
+              <div className="tt-modal-status">Loading profile...</div>
+            ) : modalUser ? (
+              <div className="tt-modal-body">
+                {renderUserAvatar(modalUser, 84, true, false)}
+                <h4>{modalUser.name}</h4>
+                <p>{modalUser.email}</p>
+                {modalUser.bio && <p className="tt-modal-bio">{modalUser.bio}</p>}
+              </div>
+            ) : (
+              <div className="tt-modal-status">Profile unavailable</div>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Friend Profile Modal */}
-      {showFriendModal && (
-        <div onClick={() => setShowFriendModal(false)} style={{ position: "fixed", inset: 0, background: "rgba(2, 6, 23, 0.85)", zIndex: 9998, display: "flex", alignItems: "center", justifyContent: "center", padding: "16px" }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: "#0f172a", border: "1px solid #38bdf8", borderRadius: "16px", width: "100%", maxWidth: "460px", maxHeight: "85vh", overflowY: "auto", padding: "24px", color: "#f8fafc", position: "relative" }}>
-            <button onClick={() => setShowFriendModal(false)} style={{ position: "absolute", top: "14px", right: "14px", background: "#ef4444", color: "#fff", border: "none", borderRadius: "50%", width: "30px", height: "30px", cursor: "pointer", fontWeight: "bold" }}>✕</button>
-            {loadingProfile || !friendProfileData ? <p style={{ textAlign: "center", padding: "30px 0" }}>Loading Profile...</p> : (
-              <div>
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-                  {renderUserAvatar(friendProfileData, 90, true)}
-                  <h2 style={{ margin: "12px 0 4px 0", color: "#38bdf8" }}>{friendProfileData.name}</h2>
-                  <p style={{ margin: 0, fontSize: "13px", color: "#94a3b8" }}>{friendProfileData.email}</p>
-                </div>
-                <div style={{ marginTop: "18px", background: "#020617", padding: "14px", borderRadius: "12px", fontSize: "13.5px", display: "flex", flexDirection: "column", gap: "8px" }}>
-                  <div><strong style={{ color: "#38bdf8" }}>📞 Phone:</strong> {friendProfileData.phone || "မထည့်သွင်းရသေးပါ"}</div>
-                  <div><strong style={{ color: "#38bdf8" }}>📍 Address:</strong> {friendProfileData.address || "မထည့်သွင်းရသေးပါ"}</div>
-                  <div><strong style={{ color: "#38bdf8" }}>📝 Bio:</strong> {friendProfileData.bio || "ကိုယ်ရေးအကျဉ်း မရှိသေးပါ"}</div>
-                </div>
-              </div>
-            )}
-          </div>
+      {previewFullImg && (
+        <div
+          className="tt-lightbox-backdrop"
+          onClick={() => setPreviewFullImg(null)}
+        >
+          <button
+            type="button"
+            className="tt-lightbox-close"
+            onClick={() => setPreviewFullImg(null)}
+            aria-label="Close preview"
+          >
+            ✕
+          </button>
+          <img
+            src={previewFullImg}
+            alt="Full preview"
+            className="tt-lightbox-img"
+            onClick={(e) => e.stopPropagation()}
+          />
         </div>
       )}
     </div>

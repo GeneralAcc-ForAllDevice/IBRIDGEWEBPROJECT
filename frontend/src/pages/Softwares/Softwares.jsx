@@ -126,7 +126,7 @@ const Softwares = () => {
           <span className="holo-dot"></span>
           <span>ORBITAL SOFTWARE REPOSITORY</span>
         </div>
-        <h1>IBRIDGE Softwares, Drivers & Apps</h1>
+        <h1>PHONEY STARK INDUSTRIES Softwares, Drivers & Apps</h1>
         <p>
           Windows OS, Office Suites, Chipset Drivers, BIOS, Boardview, Schematic
           နှင့် Application များကို အခမဲ့ တိုက်ရိုက် Download
@@ -222,6 +222,8 @@ const Softwares = () => {
                       alt={item.name || "Software"}
                       loading="lazy"
                       decoding="async"
+                      width="300"
+                      height="300"
                       onError={(e) => {
                         e.target.onerror = null;
                         e.target.src = "https://placehold.co";

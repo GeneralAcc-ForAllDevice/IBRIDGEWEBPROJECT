@@ -5,6 +5,7 @@ import {
   sendFriendRequest,
   acceptFriendRequest,
   sendMessage,
+  getMessageImage,
   getMessages,
   getFriendProfile,
   sendCallSignal,
@@ -13,26 +14,21 @@ import {
 
 const chatRouter = express.Router();
 
-// Chat ထဲတွင် ပုံပို့ရန် Multer Setup
-const storage = multer.diskStorage({
-  destination: "uploads",
-  filename: (req, file, cb) => {
-    return cb(null, `chat_${Date.now()}_${file.originalname}`);
-  },
+// Photo ကို disk ပေါ် မသိမ်းဘဲ RAM (req.file.buffer) ထဲ ယူရန် memoryStorage သုံးသည်
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max per chat image
 });
-const upload = multer({ storage });
 
 chatRouter.get("/users", getUsersAndFriends);
 chatRouter.post("/add-friend", sendFriendRequest);
 chatRouter.post("/accept-friend", acceptFriendRequest);
 chatRouter.post("/send", upload.single("image"), sendMessage);
+chatRouter.get("/image/:messageId", getMessageImage);
 chatRouter.post("/messages", getMessages);
-
-// Friend Account နှိပ်ပြီး Profile ဝင်ကြည့်ရန်
 chatRouter.post("/friend-profile", getFriendProfile);
-
-// Video Call (VC) Signaling Routes
 chatRouter.post("/call/signal", sendCallSignal);
 chatRouter.get("/call/poll", getCallSignals);
+chatRouter.post("/call/poll", getCallSignals);
 
 export default chatRouter;

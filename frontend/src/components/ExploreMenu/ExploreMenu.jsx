@@ -51,6 +51,8 @@ const ExploreMenu = memo(({ category, setCategory }) => {
                   alt={item.menu_name}
                   loading="lazy"
                   decoding="async"
+                  width="180"
+                  height="180"
                 />
               </div>
               <p>{item.menu_name}</p>

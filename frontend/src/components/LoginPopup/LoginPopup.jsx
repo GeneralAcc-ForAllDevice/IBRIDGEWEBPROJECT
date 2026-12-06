@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import "./LoginPopup.css";
 import { assets } from "../../assets/frontend_assets/assets";
 import { StoreContext } from "../../context/StoreContext";
@@ -6,10 +6,12 @@ import axios from "axios";
 import { toast } from "react-toastify";
 
 const LoginPopup = ({ setShowLogin }) => {
-  const { url, setToken, setRole, setUserName, setUser } =
-    useContext(StoreContext);
+  const { url, setToken, setRole, setUserName, setUser } = useContext(StoreContext);
+
   const [currentState, setCurrentState] = useState("Login");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
   const [data, setData] = useState({
     name: "",
     email: "",
@@ -29,9 +31,14 @@ const LoginPopup = ({ setShowLogin }) => {
       currentState === "Login" ? "/api/user/login" : "/api/user/register";
     const newUrl = `${url}${endpoint}`;
 
+    const payload =
+      currentState === "Login"
+        ? { email: data.email, password: data.password }
+        : data;
+
     setIsSubmitting(true);
     try {
-      const response = await axios.post(newUrl, data);
+      const response = await axios.post(newUrl, payload);
 
       if (response.data?.success) {
         const nextToken = response.data.token || "";
@@ -80,9 +87,28 @@ const LoginPopup = ({ setShowLogin }) => {
     }
   };
 
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setShowLogin(false);
+    };
+
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [setShowLogin]);
+
   return (
-    <div className="login-popup">
-      <form onSubmit={onLogin} className="login-popup-container">
+    <div className="login-popup" onClick={() => setShowLogin(false)}>
+      <form
+        onSubmit={onLogin}
+        className="login-popup-container"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="login-popup-title">
           <h2>{currentState}</h2>
           <img
@@ -91,45 +117,67 @@ const LoginPopup = ({ setShowLogin }) => {
             alt="Close"
           />
         </div>
+
         <div className="login-popup-inputs">
-          {currentState === "Login" ? null : (
+          {currentState === "Sign Up" && (
             <input
               name="name"
               onChange={onChangeHandler}
               value={data.name}
               type="text"
               placeholder="Your name"
+              autoComplete="name"
               required
             />
           )}
+
           <input
             name="email"
             onChange={onChangeHandler}
             value={data.email}
             type="email"
             placeholder="Your email"
+            autoComplete="email"
             required
           />
-          <input
-            name="password"
-            onChange={onChangeHandler}
-            value={data.password}
-            type="password"
-            placeholder="Your password"
-            required
-          />
+
+          <div className="password-input-wrapper">
+            <input
+              name="password"
+              onChange={onChangeHandler}
+              value={data.password}
+              type={showPassword ? "text" : "password"}
+              placeholder="Your password"
+              autoComplete={
+                currentState === "Login" ? "current-password" : "new-password"
+              }
+              required
+            />
+            <button
+              type="button"
+              className="password-toggle-btn"
+              onClick={() => setShowPassword((prev) => !prev)}
+            >
+              {showPassword ? "HIDE" : "SHOW"}
+            </button>
+          </div>
         </div>
-        <button type="submit" disabled={isSubmitting}>
+
+        <button type="submit" className="login-submit-btn" disabled={isSubmitting}>
           {isSubmitting
             ? "Please wait..."
             : currentState === "Sign Up"
             ? "Create Account"
             : "Login"}
         </button>
-        <div className="login-popup-condition">
-          <input type="checkbox" required />
-          <p>By continuing, I agree to the terms of use & privacy policy.</p>
-        </div>
+
+        {currentState === "Sign Up" && (
+          <div className="login-popup-condition">
+            <input type="checkbox" required />
+            <p>By continuing, I agree to the terms of use & privacy policy.</p>
+          </div>
+        )}
+
         {currentState === "Login" ? (
           <p>
             Create a new account?{" "}
@@ -147,3 +195,4 @@ const LoginPopup = ({ setShowLogin }) => {
 };
 
 export default LoginPopup;
+

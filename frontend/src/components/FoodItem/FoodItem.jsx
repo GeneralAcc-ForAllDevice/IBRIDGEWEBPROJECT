@@ -80,6 +80,8 @@ const FoodItem = memo(({ id, name, price, description, image, sellerName }) => {
           src={`${url}/images/${image}`}
           alt={name}
           loading="lazy"
+          width="640"
+          height="480"
           decoding="async"
           onError={(e) => {
             e.target.onerror = null;

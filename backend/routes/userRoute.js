@@ -1,4 +1,5 @@
 import express from "express";
+import path from "path";
 import multer from "multer";
 import authMiddleware from "../middleware/auth.js";
 import {
@@ -9,6 +10,7 @@ import {
   listAllUsers,
   updateUserRole,
   deleteUserAccount,
+  getUserCoins,
 } from "../controllers/userController.js";
 
 const userRouter = express.Router();
@@ -16,7 +18,8 @@ const userRouter = express.Router();
 const storage = multer.diskStorage({
   destination: "uploads",
   filename: (req, file, cb) => {
-    return cb(null, `${Date.now()}${file.originalname}`);
+    const safeOriginal = path.basename(file.originalname || "avatar");
+    return cb(null, `${Date.now()}-${safeOriginal}`);
   },
 });
 
@@ -25,8 +28,9 @@ const upload = multer({ storage: storage });
 userRouter.post("/register", registerUser);
 userRouter.post("/login", loginUser);
 
-// Edit Profile Routes
+// Edit Profile & Coin Routes
 userRouter.get("/profile", authMiddleware, getUserProfile);
+userRouter.get("/coins", authMiddleware, getUserCoins);
 userRouter.post("/update", upload.single("avatar"), authMiddleware, updateUserProfile);
 
 // Admin User Management Routes

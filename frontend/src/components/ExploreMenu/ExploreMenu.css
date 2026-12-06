@@ -1,155 +1,137 @@
-.explore-menu.dragon-explore-section {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 26px 0 12px;
-  font-family: 'Inter', 'Outfit', sans-serif;
-  position: relative;
-  z-index: 10;
-  perspective: 1200px;
+/* Game of Thrones inspired Armory category bar */
+.explore-menu {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px 20px 16px;
+  color: #f3efe6;
+  font-family: "Outfit", Georgia, serif;
+  box-sizing: border-box;
 }
 
 .explore-header-row {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
+  margin-bottom: 26px;
+  flex-wrap: wrap;
 }
 
 .dragon-sub-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "JetBrains Mono", monospace;
   font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  color: #38bdf8;
-  margin-bottom: 6px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: #d4af37;
+  margin-bottom: 8px;
 }
 
 .explore-menu h1 {
-  margin: 0 0 6px 0;
-  color: #ffffff;
-  font-size: 24px;
+  margin: 0;
+  font-size: clamp(24px, 3.5vw, 34px);
   font-weight: 800;
-  letter-spacing: 0.4px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #f5ecd7;
 }
 
 .explore-menu-text {
-  margin: 0;
-  max-width: 740px;
-  color: #94a3b8;
-  font-size: 14px;
-  line-height: 1.55;
+  margin: 10px 0 0;
+  max-width: 680px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #cfc7b8;
 }
 
 .explore-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgba(127, 29, 29, 0.26);
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  color: #e8cfa0;
+  font-family: "JetBrains Mono", monospace;
   font-size: 11px;
-  font-weight: 800;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.1);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  padding: 5px 12px;
-  border-radius: 20px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
-/* Grid & Horizontal Layout */
 .explore-menu-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  display: flex;
+  align-items: stretch;
   gap: 16px;
-  padding: 12px 4px;
-  transform-style: preserve-3d;
+  overflow-x: auto;
+  padding: 6px 2px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 55, 0.35) transparent;
 }
 
-/* 3D Floating & Moving Dragon Scale Card */
-.explore-card.dragon-card {
+.explore-menu-list::-webkit-scrollbar {
+  height: 6px;
+}
+
+.explore-menu-list::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.35);
+  border-radius: 4px;
+}
+
+.dragon-claw-tl,
+.dragon-claw-br {
+  display: none;
+}
+
+.explore-card {
   position: relative;
-  background: linear-gradient(160deg, rgba(15, 23, 42, 0.82) 0%, rgba(5, 9, 20, 0.94) 100%);
-  border-top: 1.5px solid rgba(125, 211, 252, 0.45);
-  border-left: 1px solid rgba(56, 189, 248, 0.25);
-  border-right: 1px solid rgba(99, 102, 241, 0.25);
-  border-bottom: 3.5px solid #0284c7;
-  border-radius: 16px 4px 16px 4px; /* Dragon Scale Asymmetric Cut */
-  padding: 14px 10px;
+  flex: 0 0 146px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(22, 19, 26, 0.94), rgba(12, 11, 15, 0.98));
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
   cursor: pointer;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.75);
-  will-change: transform;
-  animation: dragonSpineFloat 4.2s ease-in-out infinite;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  user-select: none;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  box-sizing: border-box;
 }
 
-/* နဂါးကျောရိုးဆစ်ကဲ့သို့ 3D လှိုင်းတွန့် လွင့်မျောနေစေမည့် Animation (GPU 60fps) */
-@keyframes dragonSpineFloat {
-  0%, 100% {
-    transform: translate3d(0, 0px, 0) rotateY(-2deg) rotateX(0deg);
-  }
-  50% {
-    transform: translate3d(0, -7px, 0) rotateY(2deg) rotateX(2deg);
-  }
+.explore-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(212, 175, 55, 0.55);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.65);
 }
 
-/* Dragon Claw Corner Accents */
-.dragon-claw-tl,
-.dragon-claw-br {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  pointer-events: none;
-  transition: all 0.25s ease;
-}
-
-.dragon-claw-tl {
-  top: 4px;
-  left: 4px;
-  border-top: 2px solid #38bdf8;
-  border-left: 2px solid #38bdf8;
-  border-top-left-radius: 6px;
-}
-
-.dragon-claw-br {
-  bottom: 4px;
-  right: 4px;
-  border-bottom: 2px solid #38bdf8;
-  border-right: 2px solid #38bdf8;
-  border-bottom-right-radius: 6px;
-}
-
-/* Hover Effect */
-.explore-card.dragon-card:hover {
-  border-top-color: #bae6fd;
-  border-bottom-color: #38bdf8;
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.9), 0 0 22px rgba(56, 189, 248, 0.35);
-}
-
-/* Active Selected State (Dragon Plasma Glow) */
-.explore-card.dragon-card.active {
-  background: linear-gradient(160deg, rgba(2, 132, 199, 0.35) 0%, rgba(15, 23, 42, 0.95) 100%);
-  border-top-color: #e0f2fe;
-  border-bottom: 4px solid #38bdf8;
-  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.9), 0 0 26px rgba(56, 189, 248, 0.5);
-}
-
-.explore-card.dragon-card.active .dragon-claw-tl,
-.explore-card.dragon-card.active .dragon-claw-br {
-  border-color: #ffffff;
-  width: 14px;
-  height: 14px;
+.explore-card.active {
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.42), rgba(20, 14, 18, 0.96));
+  border-color: #e5c158;
+  box-shadow: 0 0 22px rgba(212, 175, 55, 0.22);
 }
 
 .explore-card-img-box {
-  width: 64px;
-  height: 64px;
-  border-radius: 12px 4px 12px 4px;
-  background: #020617;
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  width: 84px;
+  height: 84px;
+  border-radius: 10px;
   overflow: hidden;
+  background: rgba(8, 7, 10, 0.9);
+  border: 1px solid rgba(212, 175, 55, 0.2);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .explore-card-img-box img {
@@ -157,84 +139,60 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.25s ease;
+}
+
+.explore-card:hover .explore-card-img-box img {
+  transform: scale(1.05);
 }
 
 .explore-card-img-box.all-box {
-  background: linear-gradient(135deg, #0284c7, #38bdf8);
-  color: #020617;
-  font-weight: 900;
-  font-size: 16px;
-  letter-spacing: 1px;
+  background: linear-gradient(145deg, rgba(153, 27, 27, 0.45), rgba(24, 21, 28, 0.9));
+  color: #f5c84c;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
 }
 
 .explore-card p {
   margin: 0;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #cbd5e1;
-  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.3;
+  color: #e6dfd1;
+  text-align: center;
+  word-break: break-word;
 }
 
-.explore-card:hover p,
 .explore-card.active p {
-  color: #ffffff;
+  color: #f5ecd7;
+  font-weight: 700;
 }
 
 .explore-menu hr {
-  margin: 8px 0 0;
-  height: 1px;
+  margin: 28px 0 0;
   border: none;
-  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.5), transparent);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.35), transparent);
 }
 
-/* =========================================
-   ဖုန်း (Mobile View) - 60fps Smooth Swipe
-   ========================================= */
 @media (max-width: 768px) {
-  .explore-menu.dragon-explore-section {
-    padding: 14px 0 6px;
-    gap: 12px;
+  .explore-menu {
+    padding: 40px 16px 12px;
   }
 
-  .explore-status-pill {
-    display: none;
-  }
-
-  .explore-menu h1 {
-    font-size: 18px;
-  }
-
-  .explore-menu-text {
-    font-size: 12.5px;
-  }
-
-  .explore-menu-list {
-    display: flex;
-    overflow-x: auto;
-    gap: 10px;
-    padding: 6px 2px 10px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .explore-menu-list::-webkit-scrollbar {
-    display: none;
-  }
-
-  .explore-card.dragon-card {
-    min-width: 96px;
-    padding: 10px 8px;
-    flex-shrink: 0;
-    animation: none !important; /* ဖုန်းတွင် ဘေးတိုက်ဆွဲရတာ ညက်ညောစေရန် */
+  .explore-card {
+    flex: 0 0 124px;
+    padding: 14px 10px;
   }
 
   .explore-card-img-box {
-    width: 52px;
-    height: 52px;
+    width: 72px;
+    height: 72px;
   }
 
   .explore-card p {
-    font-size: 11.5px;
+    font-size: 12px;
   }
 }

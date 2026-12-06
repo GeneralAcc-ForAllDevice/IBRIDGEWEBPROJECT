@@ -1,0 +1,74 @@
+/* Game of Thrones floating Message button */
+.got-floating-msg-btn {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 960;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border-radius: 999px;
+  border: 1px solid #e5c158;
+  background: linear-gradient(180deg, rgba(153, 27, 27, 0.96), rgba(88, 16, 16, 0.98));
+  color: #fef3c7;
+  font-family: "Outfit", Georgia, serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.65),
+    0 0 18px rgba(212, 175, 55, 0.22);
+  transition: transform 0.18s ease, filter 0.18s ease, border-color 0.18s ease;
+}
+
+.got-floating-msg-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+  border-color: #f6d87e;
+}
+
+.got-floating-msg-btn:active {
+  transform: scale(0.97);
+}
+
+.got-floating-msg-icon {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 14px;
+  color: #f5c84c;
+  line-height: 1;
+}
+
+.got-floating-msg-label {
+  line-height: 1;
+}
+
+.got-floating-msg-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f5c84c;
+  color: #140b0c;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+body.reel-viewer-open .got-floating-msg-btn {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .got-floating-msg-btn {
+    bottom: 18px;
+    right: 16px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+}

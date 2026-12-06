@@ -4,6 +4,24 @@ import bcrypt from "bcrypt";
 import validator from "validator";
 import fs from "fs";
 
+// Create token
+const createToken = (id) => {
+  return jwt.sign({ id }, process.env.JWT_SECRET);
+};
+
+// Admin စစ်ဆေးသည့် Helper
+const verifyAdmin = async (token) => {
+  try {
+    if (!token) return null;
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const adminUser = await userModel.findById(decoded.id);
+    if (adminUser && adminUser.role === "admin") return adminUser;
+    return null;
+  } catch (e) {
+    return null;
+  }
+};
+
 // login user
 const loginUser = async (req, res) => {
   const { email, password } = req.body;
@@ -17,17 +35,13 @@ const loginUser = async (req, res) => {
       return res.json({ success: false, message: "Invalid Credentials" });
     }
     const role = user.role;
+    const coins = Number(user.coins ?? 0);
     const token = createToken(user._id);
-    res.json({ success: true, token, role, name: user.name });
+    res.json({ success: true, token, role, name: user.name, coins });
   } catch (error) {
     console.log(error);
     res.json({ success: false, message: "Error" });
   }
-};
-
-// Create token
-const createToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET);
 };
 
 // register user
@@ -42,7 +56,7 @@ const registerUser = async (req, res) => {
     if (!validator.isEmail(email)) {
       return res.json({ success: false, message: "Please enter valid email" });
     }
-    if (password.length < 8) {
+    if (!password || password.length < 8) {
       return res.json({
         success: false,
         message: "Please enter strong password",
@@ -60,8 +74,9 @@ const registerUser = async (req, res) => {
 
     const user = await newUser.save();
     const role = user.role;
+    const coins = Number(user.coins ?? 0);
     const token = createToken(user._id);
-    res.json({ success: true, token, role, name: user.name });
+    res.json({ success: true, token, role, name: user.name, coins });
   } catch (error) {
     console.log(error);
     res.json({ success: false, message: "Error" });
@@ -71,12 +86,17 @@ const registerUser = async (req, res) => {
 // 1. လက်ရှိ User Profile အချက်အလက်များ ဆွဲယူခြင်း
 const getUserProfile = async (req, res) => {
   try {
-    const userId = req.body.userId || req.userId;
+    const userId = req.body?.userId || req.userId;
     const user = await userModel.findById(userId).select("-password");
     if (!user) {
       return res.json({ success: false, message: "User ရှာမတွေ့ပါ" });
     }
-    res.json({ success: true, user });
+    res.json({
+      success: true,
+      user,
+      coins: Number(user.coins ?? 0),
+      coinLogs: Array.isArray(user.coinLogs) ? user.coinLogs : [],
+    });
   } catch (error) {
     console.log(error);
     res.json({ success: false, message: "Profile ဆွဲယူရာတွင် အမှားရှိနေပါသည်" });
@@ -86,7 +106,7 @@ const getUserProfile = async (req, res) => {
 // 2. User Profile အချက်အလက်များ ပြင်ဆင်သိမ်းဆည်းခြင်း (Edit Profile)
 const updateUserProfile = async (req, res) => {
   try {
-    const userId = req.body.userId || req.userId;
+    const userId = req.body?.userId || req.userId;
     const { name, email, phone, address, bio, password } = req.body;
 
     const user = await userModel.findById(userId);
@@ -132,6 +152,7 @@ const updateUserProfile = async (req, res) => {
     res.json({
       success: true,
       message: "Profile အချက်အလက်များ အောင်မြင်စွာ ပြင်ဆင်ပြီးပါပြီ",
+      coins: Number(user.coins ?? 0),
       user: {
         name: user.name,
         email: user.email,
@@ -139,24 +160,12 @@ const updateUserProfile = async (req, res) => {
         address: user.address,
         bio: user.bio,
         avatar: user.avatar,
+        coins: Number(user.coins ?? 0),
       },
     });
   } catch (error) {
     console.log(error);
     res.json({ success: false, message: "Profile ပြင်ဆင်ရာတွင် အမှားရှိနေပါသည်" });
-  }
-};
-
-// Admin စစ်ဆေးသည့် Helper
-const verifyAdmin = async (token) => {
-  try {
-    if (!token) return null;
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const adminUser = await userModel.findById(decoded.id);
-    if (adminUser && adminUser.role === "admin") return adminUser;
-    return null;
-  } catch (e) {
-    return null;
   }
 };
 
@@ -180,6 +189,9 @@ const updateUserRole = async (req, res) => {
     if (!admin) return res.json({ success: false, message: "Admin ခွင့်ပြုချက် မရှိပါ" });
 
     const { targetUserId, newRole } = req.body;
+    if (!["admin", "user"].includes(newRole)) {
+      return res.json({ success: false, message: "Role မှားယွင်းနေပါသည်" });
+    }
     if (String(admin._id) === String(targetUserId)) {
       return res.json({ success: false, message: "မိမိကိုယ်ပိုင် Admin Role ကို ပြောင်း၍မရပါ" });
     }
@@ -212,6 +224,40 @@ const deleteUserAccount = async (req, res) => {
   }
 };
 
+// 6. လက်ရှိ User ၏ Coin Balance နှင့် Coin Logs ဆွဲယူခြင်း
+const getUserCoins = async (req, res) => {
+  try {
+    const userId = req.body?.userId || req.userId;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Not Authorized Login Again" });
+    }
+
+    const user = await userModel
+      .findById(userId)
+      .select("_id name email role coins coinLogs");
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User ရှာမတွေ့ပါ" });
+    }
+
+    res.json({
+      success: true,
+      coins: Number(user.coins ?? 0),
+      coinLogs: Array.isArray(user.coinLogs) ? user.coinLogs : [],
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        coins: Number(user.coins ?? 0),
+      },
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ success: false, message: "Coin အချက်အလက် ဆွဲယူရာတွင် အမှားရှိနေပါသည်" });
+  }
+};
+
 export {
   loginUser,
   registerUser,
@@ -220,4 +266,5 @@ export {
   listAllUsers,
   updateUserRole,
   deleteUserAccount,
+  getUserCoins,
 };
