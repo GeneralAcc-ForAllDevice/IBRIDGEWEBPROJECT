@@ -1,5 +1,4 @@
 import express from "express";
-import path from "path";
 import multer from "multer";
 import authMiddleware from "../middleware/auth.js";
 import {
@@ -7,6 +6,7 @@ import {
   registerUser,
   getUserProfile,
   updateUserProfile,
+  getUserAvatar,
   listAllUsers,
   updateUserRole,
   deleteUserAccount,
@@ -15,23 +15,52 @@ import {
 
 const userRouter = express.Router();
 
-const storage = multer.diskStorage({
-  destination: "uploads",
-  filename: (req, file, cb) => {
-    const safeOriginal = path.basename(file.originalname || "avatar");
-    return cb(null, `${Date.now()}-${safeOriginal}`);
+// Store avatar in RAM buffer so updateUserProfile can save it to MongoDB
+const storage = multer.memoryStorage();
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB limit
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype && file.mimetype.startsWith("image/")) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only image files are allowed"), false);
+    }
   },
 });
 
-const upload = multer({ storage: storage });
+const handleAvatarUpload = (req, res, next) => {
+  upload.single("avatar")(req, res, (err) => {
+    if (err) {
+      if (err.code === "LIMIT_FILE_SIZE") {
+        return res.status(400).json({
+          success: false,
+          message: "Avatar ဆိုဒ် ကြီးလွန်းနေပါသည် (Max 10MB)",
+        });
+      }
+      return res.status(400).json({
+        success: false,
+        message: err.message || "Avatar upload error",
+      });
+    }
+    next();
+  });
+};
 
 userRouter.post("/register", registerUser);
 userRouter.post("/login", loginUser);
 
-// Edit Profile & Coin Routes
+// Edit Profile, Avatar & Coin Routes
 userRouter.get("/profile", authMiddleware, getUserProfile);
 userRouter.get("/coins", authMiddleware, getUserCoins);
-userRouter.post("/update", upload.single("avatar"), authMiddleware, updateUserProfile);
+userRouter.get("/avatar/:id", getUserAvatar);
+userRouter.post(
+  "/update",
+  authMiddleware,
+  handleAvatarUpload,
+  updateUserProfile
+);
 
 // Admin User Management Routes
 userRouter.get("/admin/list", listAllUsers);

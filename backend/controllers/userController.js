@@ -1,8 +1,10 @@
+import mongoose from "mongoose";
 import userModel from "../models/userModel.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import validator from "validator";
-import fs from "fs";
+
+const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(String(id || ""));
 
 // Create token
 const createToken = (id) => {
@@ -87,7 +89,9 @@ const registerUser = async (req, res) => {
 const getUserProfile = async (req, res) => {
   try {
     const userId = req.body?.userId || req.userId;
-    const user = await userModel.findById(userId).select("-password");
+    const user = await userModel
+      .findById(userId)
+      .select("-password -avatarData");
     if (!user) {
       return res.json({ success: false, message: "User ရှာမတွေ့ပါ" });
     }
@@ -138,13 +142,11 @@ const updateUserProfile = async (req, res) => {
       user.password = await bcrypt.hash(password, salt);
     }
 
-    if (req.file) {
-      if (user.avatar) {
-        fs.unlink(`uploads/${user.avatar}`, (err) => {
-          if (err) console.log("Old avatar delete error:", err);
-        });
-      }
-      user.avatar = req.file.filename;
+    if (req.file && req.file.buffer && req.file.buffer.length > 0) {
+      user.avatarData = req.file.buffer;
+      user.avatarType = req.file.mimetype || "image/jpeg";
+      user.avatarUpdatedAt = new Date();
+      user.avatar = `db-buffer:${req.file.originalname || "avatar"}`;
     }
 
     await user.save();
@@ -154,12 +156,15 @@ const updateUserProfile = async (req, res) => {
       message: "Profile အချက်အလက်များ အောင်မြင်စွာ ပြင်ဆင်ပြီးပါပြီ",
       coins: Number(user.coins ?? 0),
       user: {
+        _id: user._id,
         name: user.name,
         email: user.email,
         phone: user.phone,
         address: user.address,
         bio: user.bio,
         avatar: user.avatar,
+        hasAvatar: Boolean(user.avatarData && user.avatarData.length > 0),
+        avatarType: user.avatarType || "",
         coins: Number(user.coins ?? 0),
       },
     });
@@ -169,13 +174,48 @@ const updateUserProfile = async (req, res) => {
   }
 };
 
+// GET /api/user/avatar/:id
+const getUserAvatar = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: "Avatar not found" });
+    }
+
+    const user = await userModel
+      .findById(id)
+      .select("avatarData avatarType")
+      .lean();
+
+    if (!user || !user.avatarData || user.avatarData.length === 0) {
+      return res.status(404).json({ success: false, message: "Avatar not found" });
+    }
+
+    const buffer = Buffer.isBuffer(user.avatarData)
+      ? user.avatarData
+      : user.avatarData?.buffer
+      ? Buffer.from(user.avatarData.buffer)
+      : Buffer.from(user.avatarData);
+
+    res.setHeader("Content-Type", user.avatarType || "image/jpeg");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    return res.status(200).send(buffer);
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ success: false, message: "Failed to load avatar" });
+  }
+};
+
 // 3. User စာရင်းအားလုံး ယူခြင်း (Admin Only)
 const listAllUsers = async (req, res) => {
   try {
     const admin = await verifyAdmin(req.headers.token);
     if (!admin) return res.json({ success: false, message: "Admin ခွင့်ပြုချက် မရှိပါ" });
 
-    const users = await userModel.find({}).select("-password").sort({ _id: -1 });
+    const users = await userModel
+      .find({})
+      .select("-password -avatarData")
+      .sort({ _id: -1 });
     res.json({ success: true, data: users, currentAdminId: admin._id });
   } catch (error) {
     res.json({ success: false, message: "User စာရင်း ယူ၍မရပါ" });
@@ -263,6 +303,7 @@ export {
   registerUser,
   getUserProfile,
   updateUserProfile,
+  getUserAvatar,
   listAllUsers,
   updateUserRole,
   deleteUserAccount,

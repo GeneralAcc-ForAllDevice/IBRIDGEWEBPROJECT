@@ -4,6 +4,7 @@ import axios from "axios";
 import { StoreContext } from "../../context/StoreContext";
 import { toast } from "react-toastify";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import UserAvatar from "../../components/UserAvatar";
 
 const QUICK_EMOJIS = ["❤️", "😂", "🔥", "👍", "😭", "✨"];
 
@@ -67,28 +68,28 @@ const Chat = () => {
   };
 
   const renderUserAvatar = (user, size = 48, showDot = true, hasRing = false) => {
-    const initial = user?.name ? user.name.charAt(0).toUpperCase() : "U";
     const online = isUserOnline(user);
+    const bustKey = user?.avatarUpdatedAt || user?.updatedAt || "";
 
     return (
       <div
         className={`tt-avatar-wrap ${hasRing && online ? "tt-story-ring" : ""}`}
-        style={{ width: `${size}px`, height: `${size}px` }}
+        style={{
+          position: "relative",
+          width: `${size}px`,
+          height: `${size}px`,
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
       >
-        {user?.avatar ? (
-          <img
-            src={`${url}/images/${user.avatar}`}
-            alt={user.name}
-            className="tt-avatar-img"
-          />
-        ) : (
-          <div
-            className="tt-avatar-fallback"
-            style={{ fontSize: `${Math.floor(size * 0.4)}px` }}
-          >
-            {initial}
-          </div>
-        )}
+        <UserAvatar
+          user={user}
+          baseUrl={url}
+          size={size}
+          bustKey={bustKey}
+          className="tt-avatar-img"
+        />
         {showDot && online && (
           <span
             className="tt-online-dot"
@@ -803,6 +804,9 @@ const Chat = () => {
                             src={imgSrc}
                             alt="Sent media"
                             className="tt-bubble-img"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
                             onClick={() =>
                               !m.tempPreview && setPreviewFullImg(imgSrc)
                             }
@@ -886,8 +890,9 @@ const Chat = () => {
                     className="tt-send-circle-btn"
                     aria-label="Send"
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="22" y1="2" x2="11" y2="13" />
+                      <polygon points="22 2 15 22 11 13 2 9 22 2" />
                     </svg>
                   </button>
                 )}
@@ -901,52 +906,37 @@ const Chat = () => {
         </main>
       </div>
 
-      {showFriendModal && (
-        <div
-          className="tt-modal-backdrop"
-          onClick={() => setShowFriendModal(false)}
-        >
+      {showFriendModal && modalUser && (
+        <div className="tt-modal-backdrop" onClick={() => setShowFriendModal(false)}>
           <div className="tt-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="tt-modal-head">
-              <h3>Profile Info</h3>
-              <button
-                type="button"
-                className="tt-modal-close"
-                onClick={() => setShowFriendModal(false)}
-                aria-label="Close modal"
-              >
-                ✕
-              </button>
-            </div>
+            <button
+              type="button"
+              className="tt-modal-close"
+              onClick={() => setShowFriendModal(false)}
+            >
+              ✕
+            </button>
+
             {loadingProfile ? (
-              <div className="tt-modal-status">Loading profile...</div>
-            ) : modalUser ? (
-              <div className="tt-modal-body">
-                {renderUserAvatar(modalUser, 84, true, false)}
-                <h4>{modalUser.name}</h4>
-                <p>{modalUser.email}</p>
-                {modalUser.bio && <p className="tt-modal-bio">{modalUser.bio}</p>}
-              </div>
+              <p className="tt-modal-loading">Loading profile...</p>
             ) : (
-              <div className="tt-modal-status">Profile unavailable</div>
+              <>
+                <div className="tt-modal-avatar-wrap">
+                  {renderUserAvatar(modalUser, 86, true, false)}
+                </div>
+                <h3>{modalUser.name}</h3>
+                {modalUser.email && <p className="tt-modal-email">{modalUser.email}</p>}
+                {modalUser.phone && <p className="tt-modal-detail">📞 {modalUser.phone}</p>}
+                {modalUser.address && <p className="tt-modal-detail">📍 {modalUser.address}</p>}
+                {modalUser.bio && <p className="tt-modal-bio">{modalUser.bio}</p>}
+              </>
             )}
           </div>
         </div>
       )}
 
       {previewFullImg && (
-        <div
-          className="tt-lightbox-backdrop"
-          onClick={() => setPreviewFullImg(null)}
-        >
-          <button
-            type="button"
-            className="tt-lightbox-close"
-            onClick={() => setPreviewFullImg(null)}
-            aria-label="Close preview"
-          >
-            ✕
-          </button>
+        <div className="tt-lightbox-backdrop" onClick={() => setPreviewFullImg(null)}>
           <img
             src={previewFullImg}
             alt="Full preview"

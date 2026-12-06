@@ -6,6 +6,7 @@ import { StoreContext } from "../../context/StoreContext";
 import { useNavigate } from "react-router-dom";
 import SellerCoinOrders from "../../components/SellerCoinOrders";
 import SellerDeliveryAndTaxSettings from "../../components/SellerDeliveryAndTaxSettings";
+import UserAvatar from "../../components/UserAvatar";
 
 const COIN_TO_MMK_RATE = 1; // 1 Coin = 1 MMK
 
@@ -20,7 +21,9 @@ const Profile = () => {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileProgress, setProfileProgress] = useState(0);
   const [profileImage, setProfileImage] = useState(null);
+  const [profilePreviewUrl, setProfilePreviewUrl] = useState("");
   const [existingAvatar, setExistingAvatar] = useState("");
+  const [userProfileMeta, setUserProfileMeta] = useState(null);
   const [userData, setUserData] = useState({
     name: "",
     email: "",
@@ -72,11 +75,22 @@ const Profile = () => {
     (image, fallback = "https://placehold.co/80") => {
       if (!image) return fallback;
       if (String(image).startsWith("http")) return image;
+      if (String(image).startsWith("db-buffer:")) return fallback;
       const cleaned = String(url || "").trim().replace(/\/+$/, "");
       return cleaned ? `${cleaned}/images/${image}` : `/images/${image}`;
     },
     [url]
   );
+
+  useEffect(() => {
+    if (!profileImage) {
+      setProfilePreviewUrl("");
+      return;
+    }
+    const objectUrl = URL.createObjectURL(profileImage);
+    setProfilePreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [profileImage]);
 
   const activeHeaders = useCallback(() => {
     const t =
@@ -110,6 +124,7 @@ const Profile = () => {
       });
       if (res.data?.success) {
         const user = res.data.user || {};
+        setUserProfileMeta(user);
         setUserData({
           name: user.name || "",
           email: user.email || "",
@@ -429,6 +444,13 @@ const Profile = () => {
     ? [...coinLogs].reverse()
     : [];
 
+  const avatarUser = {
+    ...(userProfileMeta || {}),
+    name: userData.name || userProfileMeta?.name || "User",
+    email: userData.email || userProfileMeta?.email || "",
+    avatar: existingAvatar,
+  };
+
   return (
     <div className="profile-container">
       <div className="profile-header">
@@ -522,15 +544,25 @@ const Profile = () => {
             <h3>Edit Personal Information</h3>
 
             <div className="file-box profile-avatar-box">
-              <img
-                src={
-                  profileImage
-                    ? URL.createObjectURL(profileImage)
-                    : buildImageSrc(existingAvatar, "https://placehold.co/120")
-                }
-                alt="Profile Avatar"
-                className="profile-avatar-img"
-              />
+              {profilePreviewUrl ? (
+                <img
+                  src={profilePreviewUrl}
+                  alt="Profile Avatar Preview"
+                  className="profile-avatar-img"
+                />
+              ) : (
+                <UserAvatar
+                  user={avatarUser}
+                  baseUrl={url}
+                  size={120}
+                  bustKey={
+                    userProfileMeta?.avatarUpdatedAt ||
+                    userProfileMeta?.updatedAt ||
+                    ""
+                  }
+                  className="profile-avatar-img"
+                />
+              )}
               <label className="profile-avatar-label">
                 Change Profile Photo
                 <input
@@ -967,15 +999,14 @@ const Profile = () => {
               onChange={(e) =>
                 setSoftData({ ...softData, version: e.target.value })
               }
-              placeholder="Version (ဥပမာ - v1.0)"
+              placeholder="Version (ဥပမာ - v24H2 / 1.0.5)"
               className="profile-input"
-              required
             />
 
             {softLoading &&
               renderProgressBar(
                 softProgress,
-                "Software ဖိုင် Upload တင်နေပါသည်..."
+                "Software ဖိုင်များ တင်နေပါသည်..."
               )}
 
             <button
@@ -984,7 +1015,7 @@ const Profile = () => {
               className="profile-submit-btn"
             >
               {softLoading
-                ? `UPLOADING (${softProgress}%)...`
+                ? `UPLOADING SOFTWARE (${softProgress}%)...`
                 : "UPLOAD SOFTWARE"}
             </button>
           </form>
@@ -993,25 +1024,30 @@ const Profile = () => {
             <h3>My Uploaded Softwares ({mySoftwares.length})</h3>
             <div className="my-software-list">
               {mySoftwares.length > 0 ? (
-                mySoftwares.map((item) => (
-                  <div key={item._id} className="my-software-item">
+                mySoftwares.map((soft) => (
+                  <div key={soft._id} className="my-software-item">
                     <div className="my-software-info">
                       <img
-                        src={buildImageSrc(item.image, "https://placehold.co/80")}
-                        alt={item.name}
+                        src={buildImageSrc(soft.image, "https://placehold.co/80")}
+                        alt={soft.name}
                       />
                       <div>
-                        <h4>{item.name}</h4>
+                        <h4>{soft.name}</h4>
                         <div className="my-software-meta">
-                          <span className="meta-badge">{item.platform}</span>
-                          <span className="meta-badge">{item.version}</span>
-                          <span className="meta-badge">Free</span>
+                          <span className="meta-badge">{soft.category}</span>
+                          <span className="meta-badge">{soft.platform}</span>
+                          {soft.version && (
+                            <span className="meta-badge">{soft.version}</span>
+                          )}
+                          {soft.fileSize && (
+                            <span className="meta-badge">{soft.fileSize}</span>
+                          )}
                         </div>
                       </div>
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleDeleteSoftware(item._id)}
+                      onClick={() => handleDeleteSoftware(soft._id)}
                       className="delete-btn"
                     >
                       Delete
@@ -1030,96 +1066,44 @@ const Profile = () => {
 
       {/* 4. CUSTOMER ORDERS TAB */}
       {activeTab === "orders" && (
-        <div className="profile-section-stack">
-          <SellerDeliveryAndTaxSettings />
-          <SellerCoinOrders />
-
-          <div className="my-softwares-section">
-            <h3>Incoming Customer Orders ({incomingOrders.length})</h3>
-            <div className="my-software-list">
-              {incomingOrders.length > 0 ? (
-                incomingOrders.map((order) => {
-                  const items = Array.isArray(order?.items) ? order.items : [];
-                  return (
-                    <div
-                      key={order._id}
-                      className="my-software-item profile-order-card"
+        <div className="my-softwares-section">
+          <h3>Customer Orders ({incomingOrders.length})</h3>
+          <div className="my-software-list">
+            {incomingOrders.length > 0 ? (
+              incomingOrders.map((order) => (
+                <div key={order._id} className="my-software-item">
+                  <div>
+                    <h4>Order #{String(order._id || "").slice(-6)}</h4>
+                    <p className="empty-text">
+                      Total: MMK {Number(order.amount || 0).toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="coin-wallet-actions">
+                    <select
+                      value={order.status || "Pending"}
+                      onChange={(e) => handleStatusChange(e, order._id)}
+                      className="profile-select"
                     >
-                      <div className="profile-order-details">
-                        <h4 className="profile-order-title">
-                          {items
-                            .map((i) => `${i.name} x ${i.quantity}`)
-                            .join(", ")}
-                        </h4>
-                        <p className="profile-order-meta">
-                          ဝယ်ယူသူ: {order.address?.firstName} | ဖုန်း:{" "}
-                          {order.address?.phone}
-                        </p>
-                        <p className="profile-order-addr">
-                          လိပ်စာ: {order.address?.street}
-                        </p>
-                        <div className="my-software-meta">
-                          <span className="meta-badge">
-                            စုစုပေါင်း: MMK{" "}
-                            {Number(order.amount || 0).toLocaleString()}
-                          </span>
-                          {Number(order.deliveryFee || 0) > 0 && (
-                            <span className="meta-badge">
-                              Delivery: MMK{" "}
-                              {Number(order.deliveryFee).toLocaleString()}
-                            </span>
-                          )}
-                          {Number(order.taxCoins || 0) > 0 && (
-                            <span className="meta-badge">
-                              Admin Tax ({Number(order.taxPercent || 0)}%): -
-                              {Number(order.taxCoins).toLocaleString()} Coins
-                            </span>
-                          )}
-                          {order.sellerNetCoins !== undefined && (
-                            <span className="meta-badge">
-                              Seller Net:{" "}
-                              {Number(order.sellerNetCoins).toLocaleString()}{" "}
-                              Coins
-                            </span>
-                          )}
-                          <span className="meta-badge">
-                            {order.payment ? "Paid" : "Pending Payment"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="profile-order-actions">
-                        <select
-                          value={order.status || "Order Processing"}
-                          onChange={(e) => handleStatusChange(e, order._id)}
-                          className="profile-select profile-order-select"
-                        >
-                          <option value="Order Processing">
-                            Order Processing
-                          </option>
-                          <option value="Out for delivery">
-                            Out for delivery
-                          </option>
-                          <option value="Delivered">Delivered</option>
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() => handleSellerDeleteOrder(order._id)}
-                          className="delete-btn"
-                        >
-                          Delete Order
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <p className="empty-text">
-                  သင်တင်ထားသော ပစ္စည်းကို ဝယ်ယူထားသည့် Order မရှိသေးပါ။
-                </p>
-              )}
-            </div>
+                      <option value="Pending">Pending</option>
+                      <option value="Processing">Processing</option>
+                      <option value="Out for delivery">Out for delivery</option>
+                      <option value="Delivered">Delivered</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => handleSellerDeleteOrder(order._id)}
+                      className="delete-btn"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="empty-text">Customer Order မရှိသေးပါ။</p>
+            )}
           </div>
+          <SellerCoinOrders />
         </div>
       )}
     </div>

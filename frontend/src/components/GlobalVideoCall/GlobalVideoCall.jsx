@@ -8,6 +8,7 @@ import React, {
 import axios from "axios";
 import { StoreContext } from "../../context/StoreContext";
 import { toast } from "react-toastify";
+import UserAvatar from "../UserAvatar";
 import "./GlobalVideoCall.css";
 
 const formatMediaError = (err) => {
@@ -567,6 +568,14 @@ const GlobalVideoCall = () => {
 
   if (callStatus === "idle") return null;
 
+  const callerUser = incomingCall
+    ? {
+        _id: incomingCall.fromUserId,
+        name: incomingCall.fromName,
+        avatar: incomingCall.fromAvatar,
+      }
+    : null;
+
   return (
     <div
       className="gvc-overlay"
@@ -583,16 +592,11 @@ const GlobalVideoCall = () => {
       {callStatus === "incoming" && incomingCall ? (
         <div className="gvc-incoming-card">
           <div className="gvc-ring-avatar">
-            {incomingCall.fromAvatar ? (
-              <img
-                src={`${urlRef.current}/images/${incomingCall.fromAvatar}`}
-                alt={incomingCall.fromName}
-              />
-            ) : (
-              <span>
-                {incomingCall.fromName?.charAt(0).toUpperCase() || "U"}
-              </span>
-            )}
+            <UserAvatar
+              user={callerUser}
+              baseUrl={urlRef.current}
+              size={96}
+            />
           </div>
           <span className="gvc-badge">● INCOMING VIDEO CALL</span>
           <h2>{incomingCall.fromName}</h2>
