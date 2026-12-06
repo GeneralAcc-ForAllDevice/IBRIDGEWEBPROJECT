@@ -309,11 +309,13 @@ const ProductDetail = () => {
   }
 
   const cleanUrl = String(url || "").replace(/\/+$/, "");
-  const productImgSrc = product.image
+  const dbImageSrc = product?._id ? `${cleanUrl}/api/food/image/${product._id}` : "";
+  const legacyImageSrc = product?.image
     ? String(product.image).startsWith("http")
       ? product.image
       : `${cleanUrl}/images/${product.image}`
-    : "https://placehold.co";
+    : "";
+  const productImgSrc = dbImageSrc || legacyImageSrc || "https://placehold.co";
 
   const isOwnProduct = Boolean(
     myId && product.userId && String(product.userId) === String(myId)
@@ -328,6 +330,13 @@ const ProductDetail = () => {
           src={productImgSrc}
           alt={product.name || "Product"}
           className="product-detail-img"
+          onError={(e) => {
+            if (legacyImageSrc && e.currentTarget.src !== legacyImageSrc) {
+              e.currentTarget.src = legacyImageSrc;
+            } else {
+              e.currentTarget.src = "https://placehold.co";
+            }
+          }}
         />
 
         <div className="product-detail-info">

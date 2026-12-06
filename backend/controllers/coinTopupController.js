@@ -1,253 +1,367 @@
+import mongoose from "mongoose";
 import coinTopupModel from "../models/coinTopupModel.js";
 import userModel from "../models/userModel.js";
 
-const RATE_MMK_PER_COIN = 1; // 1 Coin = 1 MMK
+const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(String(id || ""));
 
-const resolveUserId = (req) =>
-  req.userId ||
-  req.user?._id ||
-  req.user?.id ||
-  req.body?.userId ||
-  req.body?.id ||
-  "";
+const formatTopupItem = (doc, userMap = new Map()) => {
+  const plain = typeof doc.toObject === "function" ? doc.toObject() : doc;
+  const uid = String(plain.userId || "");
+  const matchedUser = userMap.get(uid);
+  const hasBinary = Boolean(plain.screenshotData && plain.screenshotData.length > 0);
+  const hasLegacyPath = Boolean(plain.screenshot && String(plain.screenshot).trim());
 
-const normalizePaymentMethod = (rawValue) => {
-  const cleaned = String(rawValue || "kpay")
-    .trim()
-    .toLowerCase();
-  return cleaned === "wave" ? "wave" : "kpay";
+  return {
+    _id: plain._id,
+    userId: plain.userId,
+    userName: plain.userName || matchedUser?.name || "User",
+    userEmail: plain.userEmail || matchedUser?.email || "",
+    paymentMethod: plain.paymentMethod || plain.provider || "kpay",
+    provider: plain.provider || plain.paymentMethod || "kpay",
+    coinsAmount: Number(plain.coinsAmount || 0),
+    amountMMK:
+      plain.amountMMK !== undefined && plain.amountMMK !== null
+        ? Number(plain.amountMMK)
+        : Number(plain.coinsAmount || 0),
+    senderPhone: plain.senderPhone || "",
+    transactionRef: plain.transactionRef || "",
+    referenceCode: plain.referenceCode || "",
+    note: plain.note || "",
+    status: plain.status || "pending",
+    hasScreenshot: hasBinary || hasLegacyPath,
+    screenshotType: plain.screenshotType || "",
+    createdAt: plain.createdAt,
+    updatedAt: plain.updatedAt,
+  };
 };
 
-const formatChannelLabel = (method) =>
-  normalizePaymentMethod(method) === "wave" ? "Wave" : "KPay";
-
 // POST /api/coin-topup/request
-export const createCoinTopupRequest = async (req, res) => {
+const createCoinTopupRequest = async (req, res) => {
   try {
-    const userId = resolveUserId(req);
-    if (!userId) {
-      return res
-        .status(401)
-        .json({ success: false, message: "Authentication required" });
+    const userId = req.userId || req.body?.userId;
+    if (!userId || !isValidObjectId(userId)) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
     }
 
-    const coinsAmount = Math.floor(Number(req.body?.coinsAmount || 0));
+    const rawCoins = Number(req.body?.coinsAmount ?? req.body?.coins ?? 0);
+    const coinsAmount = Math.floor(rawCoins);
     if (!Number.isInteger(coinsAmount) || coinsAmount < 10) {
       return res.status(400).json({
         success: false,
-        message: "Minimum top-up is MMK 10 (10 Coins)",
+        message: "အနည်းဆုံး 10 Coins (MMK 10) မှ စတင်တောင်းဆိုနိုင်ပါသည်",
       });
     }
 
-    const paymentMethod = normalizePaymentMethod(
-      req.body?.paymentMethod || req.body?.provider
-    );
-    const channelLabel = formatChannelLabel(paymentMethod);
+    const amountMMK =
+      req.body?.amountMMK !== undefined && req.body?.amountMMK !== ""
+        ? Math.max(0, Number(req.body.amountMMK))
+        : coinsAmount;
 
     const senderPhone = String(req.body?.senderPhone || "").trim();
     const transactionRef = String(req.body?.transactionRef || "").trim();
-    const referenceCode = String(req.body?.referenceCode || "").trim();
-    const note = String(req.body?.note || "").trim();
-
     if (!senderPhone || !transactionRef) {
       return res.status(400).json({
         success: false,
-        message: `Sender ${channelLabel} phone and transaction reference are required`,
+        message: "ဖုန်းနံပါတ်နှင့် Transaction Reference ထည့်သွင်းပါ",
       });
     }
 
-    const user = await userModel.findById(userId).select("name email");
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
-    }
+    const paymentMethod = String(
+      req.body?.paymentMethod || req.body?.provider || "kpay"
+    )
+      .trim()
+      .toLowerCase();
+    const referenceCode = String(req.body?.referenceCode || "").trim();
+    const note = String(req.body?.note || "").trim();
 
-    const amountMMK = coinsAmount * RATE_MMK_PER_COIN;
-    const screenshot = req.file?.filename ? req.file.filename : "";
+    const userDoc = await userModel
+      .findById(userId)
+      .select("name email")
+      .lean();
 
-    const topup = await coinTopupModel.create({
-      userId: user._id,
-      userName: user.name || "",
-      userEmail: user.email || "",
+    const hasFile = Boolean(req.file && req.file.buffer && req.file.buffer.length > 0);
+
+    const created = await coinTopupModel.create({
+      userId,
+      userName: userDoc?.name || "",
+      userEmail: userDoc?.email || "",
       paymentMethod,
+      provider: paymentMethod,
       coinsAmount,
       amountMMK,
       senderPhone,
       transactionRef,
       referenceCode,
       note,
-      screenshot,
+      screenshot: hasFile ? `db-buffer:${req.file.originalname || "slip"}` : "",
+      screenshotData: hasFile ? req.file.buffer : undefined,
+      screenshotType: hasFile ? req.file.mimetype || "image/jpeg" : "",
       status: "pending",
     });
 
+    const formatted = formatTopupItem(created);
+
     return res.status(201).json({
       success: true,
-      message: `${channelLabel} Top-Up Request submitted. Coins will be added after Admin approval.`,
-      data: topup,
+      message: "Top-Up Request ပို့ပြီးပါပြီ။ Admin အတည်ပြုပြီးနောက် Coin ထည့်ပေးပါမည်။",
+      data: formatted,
+      request: formatted,
     });
-  } catch (error) {
-    console.error("createCoinTopupRequest error:", error);
-    return res
-      .status(500)
-      .json({ success: false, message: "Failed to submit top-up request" });
+  } catch (err) {
+    console.error("createCoinTopupRequest error:", err);
+    return res.status(500).json({
+      success: false,
+      message: err?.message || "Top-Up Request တင်ရာတွင် အမှားရှိပါသည်",
+    });
   }
 };
 
 // GET /api/coin-topup/my-requests
-export const getMyCoinTopupRequests = async (req, res) => {
+const getMyCoinTopupRequests = async (req, res) => {
   try {
-    const userId = resolveUserId(req);
-    if (!userId) {
-      return res
-        .status(401)
-        .json({ success: false, message: "Authentication required" });
+    const userId = req.userId || req.body?.userId;
+    if (!userId || !isValidObjectId(userId)) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
     }
 
-    const requests = await coinTopupModel
+    const docs = await coinTopupModel
       .find({ userId })
       .sort({ createdAt: -1 })
       .lean();
 
-    return res.json({ success: true, data: requests });
-  } catch (error) {
-    console.error("getMyCoinTopupRequests error:", error);
-    return res
-      .status(500)
-      .json({ success: false, message: "Failed to load top-up requests" });
+    const formatted = docs.map((d) => formatTopupItem(d));
+
+    return res.json({
+      success: true,
+      data: formatted,
+      requests: formatted,
+    });
+  } catch (err) {
+    console.error("getMyCoinTopupRequests error:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Request စာရင်း ဖတ်၍မရပါ",
+    });
+  }
+};
+
+// GET /api/coin-topup/screenshot/:id
+const getCoinTopupScreenshot = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({
+        success: false,
+        message: "Screenshot not found",
+      });
+    }
+
+    const doc = await coinTopupModel
+      .findById(id)
+      .select("screenshotData screenshotType")
+      .lean();
+
+    if (!doc || !doc.screenshotData || doc.screenshotData.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Screenshot not found",
+      });
+    }
+
+    const buffer = Buffer.isBuffer(doc.screenshotData)
+      ? doc.screenshotData
+      : doc.screenshotData?.buffer
+      ? Buffer.from(doc.screenshotData.buffer)
+      : Buffer.from(doc.screenshotData);
+
+    const contentType = doc.screenshotType || "image/jpeg";
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    return res.status(200).send(buffer);
+  } catch (err) {
+    console.error("getCoinTopupScreenshot error:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to load screenshot",
+    });
   }
 };
 
 // GET /api/coin-topup/admin/list
-export const adminListCoinTopupRequests = async (req, res) => {
+const adminListCoinTopupRequests = async (req, res) => {
   try {
-    const requesterId = resolveUserId(req);
-    const admin = await userModel.findById(requesterId).select("role");
-    if (!admin || admin.role !== "admin") {
-      return res
-        .status(403)
-        .json({ success: false, message: "Admin access required" });
-    }
-
-    const requests = await coinTopupModel
+    const docs = await coinTopupModel
       .find({})
       .sort({ createdAt: -1 })
       .lean();
-    return res.json({ success: true, data: requests });
-  } catch (error) {
-    console.error("adminListCoinTopupRequests error:", error);
-    return res
-      .status(500)
-      .json({ success: false, message: "Failed to load top-up requests" });
+
+    const userIds = [
+      ...new Set(
+        docs
+          .map((d) => String(d.userId || ""))
+          .filter((id) => isValidObjectId(id))
+      ),
+    ];
+
+    const users =
+      userIds.length > 0
+        ? await userModel
+            .find({ _id: { $in: userIds } })
+            .select("name email")
+            .lean()
+        : [];
+
+    const userMap = new Map(users.map((u) => [String(u._id), u]));
+    const formatted = docs.map((d) => formatTopupItem(d, userMap));
+
+    return res.json({
+      success: true,
+      data: formatted,
+      requests: formatted,
+    });
+  } catch (err) {
+    console.error("adminListCoinTopupRequests error:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Top-Up Request စာရင်း ဖတ်၍မရပါ",
+    });
   }
 };
 
 // POST /api/coin-topup/admin/approve
-export const adminApproveCoinTopupRequest = async (req, res) => {
+const adminApproveCoinTopupRequest = async (req, res) => {
   try {
-    const requesterId = resolveUserId(req);
-    const admin = await userModel.findById(requesterId).select("role");
-    if (!admin || admin.role !== "admin") {
-      return res
-        .status(403)
-        .json({ success: false, message: "Admin access required" });
-    }
-
-    const { requestId } = req.body;
-    const topup = await coinTopupModel.findOneAndUpdate(
-      { _id: requestId, status: "pending" },
-      {
-        $set: {
-          status: "approved",
-          reviewedBy: requesterId,
-          reviewedAt: new Date(),
-        },
-      },
-      { new: true }
-    );
-
-    if (!topup) {
-      return res.status(404).json({
+    const requestId = req.body?.requestId || req.body?.id;
+    if (!isValidObjectId(requestId)) {
+      return res.status(400).json({
         success: false,
-        message: "Pending top-up request not found or already processed",
+        message: "Invalid request ID",
       });
     }
 
-    const channelLabel = formatChannelLabel(topup.paymentMethod);
-    const logMessage = `${channelLabel} Top-Up Approved (MMK ${topup.amountMMK} • Ref: ${topup.transactionRef})`;
+    const topup = await coinTopupModel.findById(requestId);
+    if (!topup) {
+      return res.status(404).json({
+        success: false,
+        message: "Top-Up Request မတွေ့ပါ",
+      });
+    }
 
-    const updatedUser = await userModel.findByIdAndUpdate(
-      topup.userId,
-      {
-        $inc: { coins: topup.coinsAmount },
-        $push: {
-          coinLogs: {
-            amount: topup.coinsAmount,
-            type: "admin_grant_user",
-            note: logMessage,
-            reason: logMessage,
-            createdAt: new Date(),
-          },
-        },
-      },
-      { new: true, select: "coins" }
-    );
+    if (topup.status === "approved") {
+      return res.json({
+        success: true,
+        message: "ဤ Request ကို အတည်ပြုပြီးသား ဖြစ်ပါသည်",
+      });
+    }
+
+    const coinsToCredit = Math.max(0, Number(topup.coinsAmount || 0));
+    if (coinsToCredit > 0 && isValidObjectId(topup.userId)) {
+      await userModel.findByIdAndUpdate(topup.userId, {
+        $inc: { coins: coinsToCredit },
+      });
+    }
+
+    topup.status = "approved";
+    topup.reviewedBy = req.userId || undefined;
+    topup.reviewedAt = new Date();
+    await topup.save();
 
     return res.json({
       success: true,
-      message: `Approved ${channelLabel} MMK ${topup.amountMMK} (${topup.coinsAmount} Coins) for ${
-        topup.userName || "user"
-      }`,
-      data: { request: topup, userCoins: updatedUser?.coins ?? 0 },
+      message: `Top-Up ကို အတည်ပြုပြီး Coin ${coinsToCredit.toLocaleString()} ထည့်ပေးပြီးပါပြီ`,
+      data: formatTopupItem(topup),
     });
-  } catch (error) {
-    console.error("adminApproveCoinTopupRequest error:", error);
-    return res
-      .status(500)
-      .json({ success: false, message: "Failed to approve top-up request" });
+  } catch (err) {
+    console.error("adminApproveCoinTopupRequest error:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Approve လုပ်ရာတွင် အမှားရှိပါသည်",
+    });
   }
 };
 
 // POST /api/coin-topup/admin/reject
-export const adminRejectCoinTopupRequest = async (req, res) => {
+const adminRejectCoinTopupRequest = async (req, res) => {
   try {
-    const requesterId = resolveUserId(req);
-    const admin = await userModel.findById(requesterId).select("role");
-    if (!admin || admin.role !== "admin") {
-      return res
-        .status(403)
-        .json({ success: false, message: "Admin access required" });
-    }
-
-    const { requestId } = req.body;
-    const topup = await coinTopupModel.findOneAndUpdate(
-      { _id: requestId, status: "pending" },
-      {
-        $set: {
-          status: "rejected",
-          reviewedBy: requesterId,
-          reviewedAt: new Date(),
-        },
-      },
-      { new: true }
-    );
-
-    if (!topup) {
-      return res.status(404).json({
+    const requestId = req.body?.requestId || req.body?.id;
+    if (!isValidObjectId(requestId)) {
+      return res.status(400).json({
         success: false,
-        message: "Pending top-up request not found or already processed",
+        message: "Invalid request ID",
       });
     }
 
-    const channelLabel = formatChannelLabel(topup.paymentMethod);
+    const topup = await coinTopupModel.findById(requestId);
+    if (!topup) {
+      return res.status(404).json({
+        success: false,
+        message: "Top-Up Request မတွေ့ပါ",
+      });
+    }
+
+    topup.status = "rejected";
+    topup.reviewedBy = req.userId || undefined;
+    topup.reviewedAt = new Date();
+    await topup.save();
 
     return res.json({
       success: true,
-      message: `${channelLabel} Top-Up Request rejected`,
-      data: topup,
+      message: "Top-Up Request ကို ငြင်းပယ်ပြီးပါပြီ",
+      data: formatTopupItem(topup),
     });
-  } catch (error) {
-    console.error("adminRejectCoinTopupRequest error:", error);
-    return res
-      .status(500)
-      .json({ success: false, message: "Failed to reject top-up request" });
+  } catch (err) {
+    console.error("adminRejectCoinTopupRequest error:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Reject လုပ်ရာတွင် အမှားရှိပါသည်",
+    });
   }
+};
+
+// POST /api/coin-topup/admin/delete
+const adminDeleteCoinTopupRequest = async (req, res) => {
+  try {
+    const requestId = req.body?.requestId || req.body?.id;
+    if (!isValidObjectId(requestId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid request ID",
+      });
+    }
+
+    const deleted = await coinTopupModel.findByIdAndDelete(requestId);
+    if (!deleted) {
+      return res.status(404).json({
+        success: false,
+        message: "Top-Up Request မတွေ့ပါ",
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: "Top-Up Request ကို ဖျက်ပြီးပါပြီ",
+    });
+  } catch (err) {
+    console.error("adminDeleteCoinTopupRequest error:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Delete လုပ်ရာတွင် အမှားရှိပါသည်",
+    });
+  }
+};
+
+export {
+  createCoinTopupRequest,
+  getMyCoinTopupRequests,
+  getCoinTopupScreenshot,
+  adminListCoinTopupRequests,
+  adminApproveCoinTopupRequest,
+  adminRejectCoinTopupRequest,
+  adminDeleteCoinTopupRequest,
 };

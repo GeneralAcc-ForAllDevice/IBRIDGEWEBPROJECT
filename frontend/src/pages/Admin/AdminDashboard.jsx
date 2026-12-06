@@ -67,6 +67,8 @@ const AdminDashboard = () => {
     technicianNote: "",
   });
 
+  const activeUrl = String(url ?? "").trim().replace(/\/+$/, "");
+
   useEffect(() => {
     const storedToken = token || localStorage.getItem("token");
     if (!storedToken) {
@@ -86,7 +88,6 @@ const AdminDashboard = () => {
   }, [token]);
 
   const fetchAdminDataQuiet = useCallback(async () => {
-    const activeUrl = String(url ?? "").replace(/\/+$/, "");
     const headers = activeTokenHeader();
 
     try {
@@ -137,10 +138,9 @@ const AdminDashboard = () => {
     } catch {
       // Ignore transient background poll errors
     }
-  }, [url, activeTokenHeader]);
+  }, [activeUrl, activeTokenHeader]);
 
   const fetchAdminData = useCallback(async () => {
-    const activeUrl = String(url ?? "").replace(/\/+$/, "");
     const headers = activeTokenHeader();
 
     setLoading(true);
@@ -237,7 +237,7 @@ const AdminDashboard = () => {
       setLoading(false);
     }
   }, [
-    url,
+    activeUrl,
     token,
     activeTokenHeader,
     fetchFoodList,
@@ -272,7 +272,6 @@ const AdminDashboard = () => {
   }, [fetchAdminDataQuiet]);
 
   const handleTopupDecision = async (requestId, decision) => {
-    const activeUrl = String(url ?? "").replace(/\/+$/, "");
     const actionPath = decision === "approve" ? "approve" : "reject";
 
     if (
@@ -315,6 +314,40 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleDeleteTopup = async (requestId) => {
+    if (
+      !window.confirm(
+        "ဤ Coin Top-Up Request ကို အပြီးတိုင် ဖျက်ပစ်ရန် သေချာပါသလား?"
+      )
+    ) {
+      return;
+    }
+
+    setProcessingTopupId(requestId);
+    try {
+      const res = await axios.post(
+        `${activeUrl}/api/coin-topup/admin/delete`,
+        { requestId },
+        { headers: activeTokenHeader() }
+      );
+      if (res.data?.success) {
+        toast.success(res.data.message || "Top-Up Request ကို ဖျက်ပြီးပါပြီ");
+        setTopupRequests((prev) =>
+          (Array.isArray(prev) ? prev : []).filter((t) => t._id !== requestId)
+        );
+        await fetchAdminDataQuiet();
+      } else {
+        toast.error(res.data?.message || "ဖျက်၍မရပါ");
+      }
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.message || "Delete လုပ်ရာတွင် အမှားရှိနေပါသည်"
+      );
+    } finally {
+      setProcessingTopupId("");
+    }
+  };
+
   const handleGrantCoinsToAll = async (e) => {
     e.preventDefault();
     const amount = Number(bulkCoinAmount);
@@ -330,7 +363,6 @@ const AdminDashboard = () => {
       return;
     }
 
-    const activeUrl = String(url ?? "").replace(/\/+$/, "");
     setGrantingAllCoins(true);
     try {
       const res = await axios.post(
@@ -367,7 +399,6 @@ const AdminDashboard = () => {
       return;
     }
 
-    const activeUrl = String(url ?? "").replace(/\/+$/, "");
     setGrantingSingleCoin(true);
     try {
       const res = await axios.post(
@@ -407,7 +438,7 @@ const AdminDashboard = () => {
       return;
     }
     try {
-      const res = await axios.post(`${url}/api/repair/add`, newRepair, {
+      const res = await axios.post(`${activeUrl}/api/repair/add`, newRepair, {
         headers: activeTokenHeader(),
       });
       if (res.data?.success) {
@@ -436,7 +467,7 @@ const AdminDashboard = () => {
   const handleUpdateRepairStatus = async (id, newStatus) => {
     try {
       const res = await axios.post(
-        `${url}/api/repair/update`,
+        `${activeUrl}/api/repair/update`,
         { id, status: newStatus },
         { headers: activeTokenHeader() }
       );
@@ -457,7 +488,7 @@ const AdminDashboard = () => {
     if (!window.confirm("ဤစက်ပြင်မှတ်တမ်းကို ဖျက်ရန် သေချာပါသလား?")) return;
     try {
       const res = await axios.post(
-        `${url}/api/repair/delete`,
+        `${activeUrl}/api/repair/delete`,
         { id },
         { headers: activeTokenHeader() }
       );
@@ -483,7 +514,7 @@ const AdminDashboard = () => {
 
     try {
       const res = await axios.post(
-        `${url}/api/user/admin/role`,
+        `${activeUrl}/api/user/admin/role`,
         { targetUserId: userObj._id, newRole: targetRole },
         { headers: activeTokenHeader() }
       );
@@ -512,7 +543,7 @@ const AdminDashboard = () => {
 
     try {
       const res = await axios.post(
-        `${url}/api/user/admin/delete`,
+        `${activeUrl}/api/user/admin/delete`,
         { targetUserId: userObj._id },
         { headers: activeTokenHeader() }
       );
@@ -532,7 +563,7 @@ const AdminDashboard = () => {
   const handleOrderStatus = async (orderId, newStatus) => {
     try {
       const res = await axios.post(
-        `${url}/api/order/status`,
+        `${activeUrl}/api/order/status`,
         { orderId, status: newStatus },
         { headers: activeTokenHeader() }
       );
@@ -550,7 +581,7 @@ const AdminDashboard = () => {
       return;
     try {
       const res = await axios.post(
-        `${url}/api/order/remove`,
+        `${activeUrl}/api/order/remove`,
         { orderId },
         { headers: activeTokenHeader() }
       );
@@ -571,7 +602,7 @@ const AdminDashboard = () => {
     if (!window.confirm("ဤ Product ကို ဖျက်ရန် သေချာပါသလား?")) return;
     try {
       const res = await axios.post(
-        `${url}/api/food/remove`,
+        `${activeUrl}/api/food/remove`,
         { id },
         { headers: activeTokenHeader() }
       );
@@ -588,7 +619,7 @@ const AdminDashboard = () => {
     if (!window.confirm("ဤ Software ကို ဖျက်ရန် သေချာပါသလား?")) return;
     try {
       const res = await axios.post(
-        `${url}/api/software/remove`,
+        `${activeUrl}/api/software/remove`,
         { id },
         { headers: activeTokenHeader() }
       );
@@ -606,7 +637,7 @@ const AdminDashboard = () => {
     if (!window.confirm("ဤ Post ကို ဖျက်ရန် သေချာပါသလား?")) return;
     try {
       const res = await axios.post(
-        `${url}/api/post/delete`,
+        `${activeUrl}/api/post/delete`,
         { postId, userId: currentAdminId, role: "admin", isAdmin: true },
         { headers: activeTokenHeader() }
       );
@@ -763,20 +794,27 @@ const AdminDashboard = () => {
                   ? Number(reqItem.amountMMK)
                   : coinsAmt;
               const isBusy = processingTopupId === reqItem._id;
+              const screenshotUrl = `${activeUrl}/api/coin-topup/screenshot/${reqItem._id}`;
+              const showSlip =
+                Boolean(reqItem.hasScreenshot) || Boolean(reqItem.screenshot);
 
               return (
                 <div key={reqItem._id} className="admin-row-card">
                   <div className="admin-row-media">
-                    {reqItem.screenshot ? (
+                    {showSlip ? (
                       <a
-                        href={`${url}/images/${reqItem.screenshot}`}
+                        href={screenshotUrl}
                         target="_blank"
                         rel="noreferrer"
                         title="View Payment Screenshot"
                       >
                         <img
-                          src={`${url}/images/${reqItem.screenshot}`}
+                          src={screenshotUrl}
                           alt="Payment Slip"
+                          onError={(e) => {
+                            const linkEl = e.currentTarget.closest("a");
+                            if (linkEl) linkEl.style.display = "none";
+                          }}
                         />
                       </a>
                     ) : null}
@@ -833,42 +871,62 @@ const AdminDashboard = () => {
                     </div>
                   </div>
 
-                  {status === "pending" ? (
-                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() =>
-                          handleTopupDecision(reqItem._id, "approve")
-                        }
-                        style={{
-                          padding: "8px 14px",
-                          borderRadius: "8px",
-                          border: "none",
-                          background: "#34d399",
-                          color: "#09090b",
-                          fontWeight: "800",
-                          cursor: "pointer",
-                        }}
-                      >
-                        {isBusy ? "..." : "✓ Approve"}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() =>
-                          handleTopupDecision(reqItem._id, "reject")
-                        }
-                        className="admin-del-btn"
-                      >
-                        ✕ Reject
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="admin-sub-text">
-                      {status === "approved" ? "Approved & Credited" : "Rejected"}
-                    </span>
-                  )}
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "8px",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                    }}
+                  >
+                    {status === "pending" ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            handleTopupDecision(reqItem._id, "approve")
+                          }
+                          style={{
+                            padding: "8px 14px",
+                            borderRadius: "8px",
+                            border: "none",
+                            background: "#34d399",
+                            color: "#09090b",
+                            fontWeight: "800",
+                            cursor: "pointer",
+                          }}
+                        >
+                          {isBusy ? "..." : "✓ Approve"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            handleTopupDecision(reqItem._id, "reject")
+                          }
+                          className="admin-del-btn"
+                        >
+                          ✕ Reject
+                        </button>
+                      </>
+                    ) : (
+                      <span className="admin-sub-text">
+                        {status === "approved"
+                          ? "Approved & Credited"
+                          : "Rejected"}
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleDeleteTopup(reqItem._id)}
+                      className="admin-del-btn"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               );
             })
@@ -993,7 +1051,7 @@ const AdminDashboard = () => {
             </div>
             <button
               type="submit"
-              disabled={grantingSingleCoin || safeUsers.length === 0}
+              disabled={grantingSingleCoin}
               style={{
                 padding: "11px",
                 borderRadius: "10px",
@@ -1009,31 +1067,10 @@ const AdminDashboard = () => {
                 : "✓ Grant Coins to Selected User"}
             </button>
           </form>
-
-          {safeUsers.map((u) => (
-            <div key={u._id} className="admin-row-card">
-              <div className="admin-row-info">
-                <h4>{u.name}</h4>
-                <p className="admin-sub-text">
-                  ✉️ {u.email} • Role: {u.role || "user"}
-                </p>
-              </div>
-              <div
-                style={{
-                  fontWeight: "800",
-                  color: "#fbbf24",
-                  fontSize: "15px",
-                }}
-              >
-                MMK {Number(u.coins ?? 0).toLocaleString()} (
-                {Number(u.coins ?? 0).toLocaleString()} Coins)
-              </div>
-            </div>
-          ))}
         </div>
       )}
 
-      {/* TAB: REPAIR CODES MANAGEMENT */}
+      {/* TAB: REPAIRS */}
       {activeTab === "repairs" && (
         <div className="admin-list-box">
           <form
@@ -1042,13 +1079,12 @@ const AdminDashboard = () => {
             style={{
               flexDirection: "column",
               alignItems: "stretch",
-              gap: "12px",
+              gap: "10px",
             }}
           >
-            <h3 style={{ margin: 0, fontSize: "16px", color: "#34d399" }}>
-              + စက်ပြင် Code အသစ် မှတ်တမ်းတင်ရန်
+            <h3 style={{ margin: 0, fontSize: "16px", color: "#fbbf24" }}>
+              🔧 Repair Record အသစ်ထည့်ရန်
             </h3>
-
             <div
               style={{
                 display: "grid",
@@ -1058,10 +1094,10 @@ const AdminDashboard = () => {
             >
               <input
                 type="text"
-                placeholder="Code နံပါတ် (ဥပမာ - IBR-101)"
+                placeholder="Tracking Code (ဥပမာ - IBR-101)"
                 value={newRepair.trackingCode}
                 onChange={(e) =>
-                  setNewRepair({ ...newRepair, trackingCode: e.target.value })
+                  setNewRepair((p) => ({ ...p, trackingCode: e.target.value }))
                 }
                 className="admin-status-select"
                 required
@@ -1071,129 +1107,93 @@ const AdminDashboard = () => {
                 placeholder="Customer အမည်"
                 value={newRepair.customerName}
                 onChange={(e) =>
-                  setNewRepair({ ...newRepair, customerName: e.target.value })
+                  setNewRepair((p) => ({ ...p, customerName: e.target.value }))
                 }
                 className="admin-status-select"
                 required
               />
               <input
                 type="text"
-                placeholder="စက်အမျိုးအစား (ဥပမာ - Dell XPS 13)"
+                placeholder="ဖုန်းနံပါတ်"
+                value={newRepair.phone}
+                onChange={(e) =>
+                  setNewRepair((p) => ({ ...p, phone: e.target.value }))
+                }
+                className="admin-status-select"
+              />
+              <input
+                type="text"
+                placeholder="စက်အမျိုးအစား (ဥပမာ - HP ProBook)"
                 value={newRepair.deviceModel}
                 onChange={(e) =>
-                  setNewRepair({ ...newRepair, deviceModel: e.target.value })
+                  setNewRepair((p) => ({ ...p, deviceModel: e.target.value }))
                 }
                 className="admin-status-select"
                 required
               />
               <input
                 type="text"
-                placeholder="ပြဿနာ (ဥပမာ - No Power)"
+                placeholder="ချို့ယွင်းချက်"
                 value={newRepair.issueDescription}
                 onChange={(e) =>
-                  setNewRepair({
-                    ...newRepair,
+                  setNewRepair((p) => ({
+                    ...p,
                     issueDescription: e.target.value,
-                  })
+                  }))
                 }
                 className="admin-status-select"
               />
               <input
                 type="text"
-                placeholder="ခန့်မှန်းကျသင့်ငွေ (ဥပမာ - 45,000 MMK)"
+                placeholder="ခန့်မှန်းကုန်ကျစရိတ်"
                 value={newRepair.estimatedCost}
                 onChange={(e) =>
-                  setNewRepair({ ...newRepair, estimatedCost: e.target.value })
+                  setNewRepair((p) => ({ ...p, estimatedCost: e.target.value }))
                 }
                 className="admin-status-select"
               />
-              <input
-                type="text"
-                placeholder="Service ဆရာ အမည်"
-                value={newRepair.technicianName}
-                onChange={(e) =>
-                  setNewRepair({ ...newRepair, technicianName: e.target.value })
-                }
-                className="admin-status-select"
-              />
-              <input
-                type="text"
-                placeholder="Service ဆရာ ဖုန်း (09-...)"
-                value={newRepair.technicianPhone}
-                onChange={(e) =>
-                  setNewRepair({ ...newRepair, technicianPhone: e.target.value })
-                }
-                className="admin-status-select"
-              />
-              <select
-                value={newRepair.status}
-                onChange={(e) =>
-                  setNewRepair({ ...newRepair, status: e.target.value })
-                }
-                className="admin-status-select"
-              >
-                <option value="မပြင်ရသေးပါ">မပြင်ရသေးပါ</option>
-                <option value="ပြင်ဆင်နေဆဲ">ပြင်ဆင်နေဆဲ</option>
-                <option value="ပြင်ဆင်ပြီးပါပြီ">ပြင်ဆင်ပြီးပါပြီ</option>
-              </select>
             </div>
-
-            <input
-              type="text"
-              placeholder="Service ဆရာ၏ မှတ်ချက် (Optional - ဥပမာ - IC လဲရန် လိုအပ်ပါသည်)"
-              value={newRepair.technicianNote}
-              onChange={(e) =>
-                setNewRepair({ ...newRepair, technicianNote: e.target.value })
-              }
-              className="admin-status-select"
-            />
-
             <button
               type="submit"
               style={{
-                padding: "11px",
+                padding: "10px",
                 borderRadius: "10px",
                 border: "none",
-                background: "#34d399",
+                background: "#fbbf24",
                 color: "#09090b",
                 fontWeight: "800",
                 cursor: "pointer",
               }}
             >
-              ✓ စက်ပြင် Code သိမ်းဆည်းမည်
+              + Add Repair Record
             </button>
           </form>
 
-          {loading ? (
-            <p className="admin-empty">Loading repairs...</p>
-          ) : safeRepairs.length === 0 ? (
-            <p className="admin-empty">စက်ပြင်မှတ်တမ်း မရှိသေးပါ။</p>
+          {safeRepairs.length === 0 ? (
+            <p className="admin-empty">Repair မှတ်တမ်း မရှိသေးပါ။</p>
           ) : (
             safeRepairs.map((r) => (
               <div key={r._id} className="admin-row-card">
-                <div className="admin-row-info">
+                <div>
                   <h4>
-                    <span style={{ color: "#34d399" }}>[{r.trackingCode}]</span>{" "}
-                    {r.deviceModel} — {r.customerName}
+                    [{r.trackingCode}] {r.deviceModel} — {r.customerName}
                   </h4>
                   <p className="admin-sub-text">
-                    ပြဿနာ: {r.issueDescription || "N/A"} • ကျသင့်ငွေ:{" "}
-                    {r.estimatedCost} • ဆရာ: {r.technicianName} (
-                    {r.technicianPhone})
+                    Phone: {r.phone || "-"} • Issue: {r.issueDescription || "-"}{" "}
+                    • Est: {r.estimatedCost || "စစ်ဆေးဆဲ"}
                   </p>
                 </div>
-
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                   <select
-                    value={r.status}
+                    value={r.status || "မပြင်ရသေးပါ"}
                     onChange={(e) =>
                       handleUpdateRepairStatus(r._id, e.target.value)
                     }
                     className="admin-status-select"
                   >
-                    <option value="မပြင်ရသေးပါ">🔴 မပြင်ရသေးပါ</option>
-                    <option value="ပြင်ဆင်နေဆဲ">🟡 ပြင်ဆင်နေဆဲ</option>
-                    <option value="ပြင်ဆင်ပြီးပါပြီ">🟢 ပြင်ဆင်ပြီးပါပြီ</option>
+                    <option value="မပြင်ရသေးပါ">မပြင်ရသေးပါ</option>
+                    <option value="ပြင်ဆင်နေဆဲ">ပြင်ဆင်နေဆဲ</option>
+                    <option value="ပြင်ဆင်ပြီးပါပြီ">ပြင်ဆင်ပြီးပါပြီ</option>
                   </select>
                   <button
                     type="button"
@@ -1209,175 +1209,90 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* TAB: USERS MANAGEMENT */}
+      {/* TAB: USERS */}
       {activeTab === "users" && (
         <div className="admin-list-box">
-          {loading ? (
-            <p className="admin-empty">Loading users...</p>
-          ) : safeUsers.length === 0 ? (
-            <p className="admin-empty">User Account မရှိသေးပါ။</p>
+          {safeUsers.length === 0 ? (
+            <p className="admin-empty">User မရှိသေးပါ။</p>
           ) : (
-            safeUsers.map((u) => {
-              const isMe = String(u._id) === String(currentAdminId);
-              const isAdmin = u.role === "admin";
-              return (
-                <div key={u._id} className="admin-row-card">
-                  <div className="admin-row-media">
-                    {u.avatar ? (
-                      <img src={`${url}/images/${u.avatar}`} alt={u.name} />
-                    ) : (
-                      <div
-                        style={{
-                          width: "52px",
-                          height: "52px",
-                          borderRadius: "10px",
-                          background: "#27272a",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontWeight: "800",
-                          fontSize: "18px",
-                          color: "#ffffff",
-                          flexShrink: 0,
-                        }}
-                      >
-                        {u.name?.charAt(0).toUpperCase() || "U"}
-                      </div>
-                    )}
-                    <div>
-                      <h4
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <span>{u.name}</span>
-                        {isAdmin ? (
-                          <span
-                            style={{
-                              fontSize: "11px",
-                              padding: "2px 8px",
-                              borderRadius: "999px",
-                              background: "rgba(52, 211, 153, 0.16)",
-                              color: "#34d399",
-                              border: "1px solid rgba(52, 211, 153, 0.4)",
-                            }}
-                          >
-                            ADMIN
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              fontSize: "11px",
-                              padding: "2px 8px",
-                              borderRadius: "999px",
-                              background: "rgba(255, 255, 255, 0.08)",
-                              color: "#a1a1aa",
-                            }}
-                          >
-                            USER
-                          </span>
-                        )}
-                        {isMe && (
-                          <span style={{ fontSize: "11px", color: "#fbbf24" }}>
-                            (You)
-                          </span>
-                        )}
-                      </h4>
-                      <p className="admin-sub-text">
-                        ✉️ {u.email}
-                        {u.phone ? ` • 📞 ${u.phone}` : ""} • MMK{" "}
-                        {Number(u.coins ?? 0).toLocaleString()} (
-                        {Number(u.coins ?? 0).toLocaleString()} Coins)
-                      </p>
-                    </div>
-                  </div>
-
-                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      disabled={isMe}
-                      onClick={() => handleToggleUserRole(u)}
-                      className="admin-role-btn"
-                    >
-                      {isAdmin ? "Revoke Admin" : "Make Admin"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isMe}
-                      onClick={() => handleDeleteUser(u)}
-                      className="admin-del-btn"
-                    >
-                      Delete
-                    </button>
-                  </div>
+            safeUsers.map((u) => (
+              <div key={u._id} className="admin-row-card">
+                <div>
+                  <h4>
+                    {u.name} ({u.email}) —{" "}
+                    <span style={{ color: "#fbbf24" }}>{u.role || "user"}</span>
+                  </h4>
+                  <p className="admin-sub-text">
+                    Coins: {Number(u.coins ?? 0).toLocaleString()} • Phone:{" "}
+                    {u.phone || "-"}
+                  </p>
                 </div>
-              );
-            })
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleUserRole(u)}
+                    className="admin-refresh-btn"
+                  >
+                    {u.role === "admin" ? "Revoke Admin" : "Make Admin"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteUser(u)}
+                    className="admin-del-btn"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))
           )}
         </div>
       )}
 
-      {/* TAB: ORDERS MANAGEMENT & TAX SETTINGS */}
+      {/* TAB: ORDERS */}
       {activeTab === "orders" && (
         <div className="admin-list-box">
-          <SellerDeliveryAndTaxSettings />
-
-          {loading ? (
-            <p className="admin-empty">Loading orders...</p>
-          ) : safeOrders.length === 0 ? (
+          {safeOrders.length === 0 ? (
             <p className="admin-empty">Order မရှိသေးပါ။</p>
           ) : (
-            safeOrders.map((order) => {
-              const items = Array.isArray(order?.items) ? order.items : [];
-              return (
-                <div key={order._id} className="admin-row-card">
-                  <div className="admin-row-info">
-                    <h4>
-                      {items.map((i) => `${i.name} x ${i.quantity}`).join(", ") ||
-                        `Order #${order._id}`}
-                    </h4>
-                    <p className="admin-sub-text">
-                      ဝယ်ယူသူ: {order.address?.firstName}{" "}
-                      {order.address?.lastName} • ဖုန်း: {order.address?.phone}{" "}
-                      • လိပ်စာ: {order.address?.street}
-                    </p>
-                    <p className="admin-sub-text" style={{ color: "#fbbf24" }}>
-                      MMK {Number(order.amount || 0).toLocaleString()} •{" "}
-                      {order.payment ? "Paid" : "Pending Payment"}
-                    </p>
-                  </div>
-
-                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                    <select
-                      value={order.status || "Order Processing"}
-                      onChange={(e) =>
-                        handleOrderStatus(order._id, e.target.value)
-                      }
-                      className="admin-status-select"
-                    >
-                      <option value="Order Processing">Order Processing</option>
-                      <option value="Out for delivery">Out for delivery</option>
-                      <option value="Delivered">Delivered</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteOrder(order._id)}
-                      className="admin-del-btn"
-                    >
-                      Delete
-                    </button>
-                  </div>
+            safeOrders.map((o) => (
+              <div key={o._id} className="admin-row-card">
+                <div>
+                  <h4>
+                    Order #{String(o._id).slice(-6)} — MMK{" "}
+                    {Number(o.amount || 0).toLocaleString()}
+                  </h4>
+                  <p className="admin-sub-text">
+                    Customer: {o.address?.firstName || "User"} •{" "}
+                    {o.address?.phone || "-"} • Payment:{" "}
+                    {o.payment ? "Paid" : "Pending"}
+                  </p>
                 </div>
-              );
-            })
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <select
+                    value={o.status || "Order Processing"}
+                    onChange={(e) => handleOrderStatus(o._id, e.target.value)}
+                    className="admin-status-select"
+                  >
+                    <option value="Order Processing">Order Processing</option>
+                    <option value="Out for Delivery">Out for Delivery</option>
+                    <option value="Delivered">Delivered</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteOrder(o._id)}
+                    className="admin-del-btn"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))
           )}
         </div>
       )}
 
-      {/* TAB: PRODUCTS MANAGEMENT */}
+      {/* TAB: PRODUCTS */}
       {activeTab === "products" && (
         <div className="admin-list-box">
           {safeFoodList.length === 0 ? (
@@ -1387,22 +1302,20 @@ const AdminDashboard = () => {
               <div key={item._id} className="admin-row-card">
                 <div className="admin-row-media">
                   <img
-                    src={
-                      item.image
-                        ? `${url}/images/${item.image}`
-                        : "https://placehold.co/60"
-                    }
+                    src={`${activeUrl}/api/food/image/${item._id}`}
                     alt={item.name}
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
                   />
                   <div>
                     <h4>{item.name}</h4>
                     <p className="admin-sub-text">
-                      {item.category} • MMK{" "}
-                      {Number(item.price || 0).toLocaleString()}
+                      MMK {Number(item.price || 0).toLocaleString()} •{" "}
+                      {item.category || "-"}
                     </p>
                   </div>
                 </div>
-
                 <button
                   type="button"
                   onClick={() => handleRemoveProduct(item._id)}
@@ -1416,35 +1329,26 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* TAB: SOFTWARES MANAGEMENT */}
+      {/* TAB: SOFTWARES */}
       {activeTab === "softwares" && (
         <div className="admin-list-box">
           {safeSoftwareList.length === 0 ? (
             <p className="admin-empty">Software မရှိသေးပါ။</p>
           ) : (
-            safeSoftwareList.map((soft) => (
-              <div key={soft._id} className="admin-row-card">
-                <div className="admin-row-media">
-                  <img
-                    src={
-                      soft.image
-                        ? `${url}/images/${soft.image}`
-                        : "https://placehold.co/60"
-                    }
-                    alt={soft.name}
-                  />
-                  <div>
-                    <h4>{soft.name}</h4>
-                    <p className="admin-sub-text">
-                      {soft.category} • {soft.platform}{" "}
-                      {soft.version ? `• ${soft.version}` : ""}
-                    </p>
-                  </div>
+            safeSoftwareList.map((sw) => (
+              <div key={sw._id} className="admin-row-card">
+                <div>
+                  <h4>
+                    {sw.name} (v{sw.version || "1.0"})
+                  </h4>
+                  <p className="admin-sub-text">
+                    {sw.platform || "Windows"} • {sw.category || "-"} • MMK{" "}
+                    {Number(sw.price || 0).toLocaleString()}
+                  </p>
                 </div>
-
                 <button
                   type="button"
-                  onClick={() => handleRemoveSoftware(soft._id)}
+                  onClick={() => handleRemoveSoftware(sw._id)}
                   className="admin-del-btn"
                 >
                   Delete
@@ -1455,24 +1359,21 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* TAB: NEWSFEED POSTS MANAGEMENT */}
+      {/* TAB: NEWSFEED POSTS */}
       {activeTab === "posts" && (
         <div className="admin-list-box">
           {safePosts.length === 0 ? (
-            <p className="admin-empty">Newsfeed Post မရှိသေးပါ။</p>
+            <p className="admin-empty">Post မရှိသေးပါ။</p>
           ) : (
-            safePosts.map((post) => (
-              <div key={post._id} className="admin-row-card">
-                <div className="admin-row-info">
-                  <h4>{post.authorName || post.userName || "User Post"}</h4>
-                  <p className="admin-sub-text">
-                    {post.content || post.text || post.description || "Post"}
-                  </p>
+            safePosts.map((p) => (
+              <div key={p._id} className="admin-row-card">
+                <div>
+                  <h4>{p.author || "User"}</h4>
+                  <p className="admin-sub-text">{p.content || "(Media Post)"}</p>
                 </div>
-
                 <button
                   type="button"
-                  onClick={() => handleRemovePost(post._id)}
+                  onClick={() => handleRemovePost(p._id)}
                   className="admin-del-btn"
                 >
                   Delete

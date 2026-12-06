@@ -1,7 +1,6 @@
 import foodModel from "../models/foodModel.js";
 import userModel from "../models/userModel.js";
 import jwt from "jsonwebtoken";
-import fs from "fs";
 
 const getUserIdFromToken = (token) => {
   if (!token) return "admin";
@@ -13,7 +12,7 @@ const getUserIdFromToken = (token) => {
   }
 };
 
-// 1. ပစ္စည်းအသစ် တင်ရောင်းခြင်း
+// 1. ပစ္စည်းအသစ် တင်ရောင်းခြင်း (Photo + Data အကုန် MongoDB ထဲ သိမ်းမည်)
 const addFood = async (req, res) => {
   try {
     const userId = getUserIdFromToken(req.headers.token);
@@ -24,7 +23,11 @@ const addFood = async (req, res) => {
       if (seller) sellerName = seller.name;
     }
 
-    let image_filename = `${req.file.filename}`;
+    if (!req.file || !req.file.buffer) {
+      return res.json({ success: false, message: "ပုံရွေးချယ်ရန် လိုအပ်ပါသည်" });
+    }
+
+    const imageLabel = `${Date.now()}_${req.file.originalname}`;
 
     const food = new foodModel({
       userId: userId,
@@ -33,7 +36,9 @@ const addFood = async (req, res) => {
       description: req.body.description,
       price: Number(req.body.price),
       category: req.body.category,
-      image: image_filename,
+      image: imageLabel,
+      imageData: req.file.buffer,
+      imageType: req.file.mimetype,
       comments: [],
     });
 
@@ -48,8 +53,12 @@ const addFood = async (req, res) => {
 // 2. ပစ္စည်းစာရင်းအားလုံး ယူခြင်း
 const listFood = async (req, res) => {
   try {
-    const foods = await foodModel.find({});
-    res.json({ success: true, data: foods });
+    const foods = await foodModel.find({}).select("-imageData").lean();
+    const formatted = foods.map((item) => ({
+      ...item,
+      hasImage: Boolean(item.imageType),
+    }));
+    res.json({ success: true, data: formatted });
   } catch (error) {
     res.json({ success: false, message: "Error" });
   }
@@ -59,28 +68,46 @@ const listFood = async (req, res) => {
 const userFoods = async (req, res) => {
   try {
     const userId = getUserIdFromToken(req.headers.token);
-    const foods = await foodModel.find({ userId });
-    res.json({ success: true, data: foods });
+    const foods = await foodModel.find({ userId }).select("-imageData").lean();
+    const formatted = foods.map((item) => ({
+      ...item,
+      hasImage: Boolean(item.imageType),
+    }));
+    res.json({ success: true, data: formatted });
   } catch (error) {
     res.json({ success: false, message: "စာရင်းယူရာတွင် အမှားရှိနေပါသည်" });
   }
 };
 
-// 4. ပစ္စည်း ပြန်ဖျက်ခြင်း
+// 4. ပစ္စည်း ပြန်ဖျက်ခြင်း (MongoDB မှ တိုက်ရိုက်ဖျက်မည်)
 const removeFood = async (req, res) => {
   try {
-    const food = await foodModel.findById(req.body.id);
-    if (food && food.image) {
-      fs.unlink(`uploads/${food.image}`, () => {});
+    const deleted = await foodModel.findByIdAndDelete(req.body.id);
+    if (!deleted) {
+      return res.json({ success: false, message: "ပစ္စည်း ရှာမတွေ့ပါ" });
     }
-    await foodModel.findByIdAndDelete(req.body.id);
     res.json({ success: true, message: "ပစ္စည်း ဖျက်ပြီးပါပြီ" });
   } catch (error) {
     res.json({ success: false, message: "Error" });
   }
 };
 
-// 5. Product အောက်တွင် Comment ရေးသားခြင်း
+// 5. MongoDB ထဲမှ Product Photo ကို ပြန်ထုတ်ပေးခြင်း
+const getFoodImage = async (req, res) => {
+  try {
+    const food = await foodModel.findById(req.params.id).select("imageData imageType");
+    if (!food || !food.imageData) {
+      return res.status(404).send("Image not found");
+    }
+    res.set("Content-Type", food.imageType || "image/jpeg");
+    res.set("Cache-Control", "public, max-age=86400");
+    return res.send(food.imageData);
+  } catch (error) {
+    return res.status(500).send("Error loading image");
+  }
+};
+
+// 6. Product အောက်တွင် Comment ရေးသားခြင်း
 const addFoodComment = async (req, res) => {
   try {
     const userId = getUserIdFromToken(req.headers.token);
@@ -116,4 +143,4 @@ const addFoodComment = async (req, res) => {
   }
 };
 
-export { addFood, listFood, userFoods, removeFood, addFoodComment };
+export { addFood, listFood, userFoods, removeFood, getFoodImage, addFoodComment };

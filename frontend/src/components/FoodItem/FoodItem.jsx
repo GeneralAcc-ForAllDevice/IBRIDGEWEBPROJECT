@@ -73,19 +73,32 @@ const FoodItem = memo(({ id, name, price, description, image, sellerName }) => {
     toast.success("🔗 Product Link Copy ကူးပြီးပါပြီ!", { autoClose: 1200 });
   };
 
+  const cleanUrl = String(url || "").replace(/\/+$/, "");
+  const dbImageSrc = id ? `${cleanUrl}/api/food/image/${id}` : "";
+  const legacyImageSrc = image
+    ? String(image).startsWith("http")
+      ? image
+      : `${cleanUrl}/images/${image}`
+    : "";
+  const itemImageSrc = dbImageSrc || legacyImageSrc || "https://placehold.co";
+
   return (
     <div className="food-item" onClick={() => navigate(`/product/${id}`)}>
       <div className="food-item-img-container">
         <img
-          src={`${url}/images/${image}`}
+          src={itemImageSrc}
           alt={name}
           loading="lazy"
           width="640"
           height="480"
           decoding="async"
           onError={(e) => {
-            e.target.onerror = null;
-            e.target.src = "https://placehold.co";
+            if (legacyImageSrc && e.currentTarget.src !== legacyImageSrc) {
+              e.currentTarget.src = legacyImageSrc;
+            } else {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = "https://placehold.co";
+            }
           }}
           className="food-item-image"
         />

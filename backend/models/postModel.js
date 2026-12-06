@@ -3,10 +3,16 @@ import mongoose from "mongoose";
 const postSchema = new mongoose.Schema(
   {
     author: { type: String, required: true, trim: true, default: "User" },
-    userId: { type: String, default: "" },
+    userId: { type: String, default: "", index: true },
     content: { type: String, default: "" },
     image: { type: String, default: "" },
-    mediaType: { type: String, enum: ["image", "video", "text"], default: "image" },
+    imageData: { type: Buffer },
+    imageType: { type: String, default: "" },
+    mediaType: {
+      type: String,
+      enum: ["image", "video", "text"],
+      default: "image",
+    },
     reactions: [
       {
         userId: { type: String, required: true },
@@ -28,6 +34,9 @@ const postSchema = new mongoose.Schema(
   },
   { timestamps: false }
 );
+
+postSchema.index({ createdAt: -1 });
+postSchema.index({ userId: 1, createdAt: -1 });
 
 const postModel = mongoose.models.post || mongoose.model("post", postSchema);
 export default postModel;

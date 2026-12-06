@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState, useCallback } from "react";
+import React, { useContext, useEffect, useState, useCallback, useRef } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { StoreContext } from "../context/StoreContext";
@@ -12,6 +12,7 @@ const SellerCoinOrders = () => {
   const [totalCoinsEarned, setTotalCoinsEarned] = useState(0);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState("");
+  const fetchingRef = useRef(false);
 
   const activeToken =
     token || (typeof window !== "undefined" ? localStorage.getItem("token") : "");
@@ -40,7 +41,9 @@ const SellerCoinOrders = () => {
       setLoading(false);
       return;
     }
+    if (fetchingRef.current) return;
 
+    fetchingRef.current = true;
     try {
       const res = await axios.get(buildEndpoint("/api/coins/seller-orders"), {
         headers: activeHeaders(),
@@ -57,6 +60,7 @@ const SellerCoinOrders = () => {
     } catch {
       // Keep current list on transient network error
     } finally {
+      fetchingRef.current = false;
       setLoading(false);
     }
   }, [activeToken, buildEndpoint, activeHeaders]);
@@ -127,7 +131,7 @@ const SellerCoinOrders = () => {
       style={{
         padding: "20px",
         borderRadius: "16px",
-        background: "rgba(15, 23, 42, 0.92)",
+        background: "#0f172a",
         border: "1px solid rgba(52, 211, 153, 0.3)",
         color: "#f3f4f6",
         fontFamily: '"Outfit", system-ui, -apple-system, sans-serif',
@@ -208,7 +212,8 @@ const SellerCoinOrders = () => {
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           {orders.map((order, idx) => {
             const coinsReceived = Number(
-              order?.coinsPaid ??
+              order?.sellerNetCoins ??
+                order?.coinsPaid ??
                 Math.ceil(Number(order?.amount || 0) / RATE_MMK_PER_COIN)
             );
             const mmkValue = coinsReceived * RATE_MMK_PER_COIN;
@@ -226,7 +231,7 @@ const SellerCoinOrders = () => {
                   gap: "12px",
                   padding: "12px 14px",
                   borderRadius: "12px",
-                  background: "rgba(3, 7, 18, 0.78)",
+                  background: "#030712",
                   border: "1px solid rgba(255,255,255,0.08)",
                 }}
               >

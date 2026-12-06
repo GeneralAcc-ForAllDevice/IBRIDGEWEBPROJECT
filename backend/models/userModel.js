@@ -28,23 +28,31 @@ const coinLogSchema = new mongoose.Schema(
 
 const userSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true },
-    email: { type: String, required: true, unique: true },
+    name: { type: String, required: true, trim: true },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
     password: { type: String, required: true },
-    role: { type: String, default: "user" },
+    role: { type: String, default: "user", trim: true },
     coins: { type: Number, default: 0, min: 0 },
     deliveryFee: { type: Number, default: 2000, min: 0 },
     coinLogs: { type: [coinLogSchema], default: [] },
     avatar: { type: String, default: "" },
-    phone: { type: String, default: "" },
-    address: { type: String, default: "" },
-    bio: { type: String, default: "" },
+    avatarData: { type: Buffer },
+    avatarType: { type: String, default: "" },
+    phone: { type: String, default: "", trim: true },
+    address: { type: String, default: "", trim: true },
+    bio: { type: String, default: "", trim: true },
     lastActive: { type: Date, default: Date.now },
     cartData: { type: Object, default: {} },
     friends: { type: Array, default: [] },
     friendRequests: { type: Array, default: [] },
   },
-  { minimize: false }
+  { minimize: false, timestamps: true }
 );
 
 const userModel = mongoose.models.user || mongoose.model("user", userSchema);

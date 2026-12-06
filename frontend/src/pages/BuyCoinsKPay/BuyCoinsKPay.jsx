@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import CoinToWalletCashout from "../../components/CoinToWalletCashout";
 
 const RATE_MMK_PER_COIN = 1; // 1 Coin = 1 MMK
+const MAX_SCREENSHOT_BYTES = 20 * 1024 * 1024; // 20 MB
 
 const COIN_PACKAGES = [
   { coins: 100, label: "Starter" },
@@ -68,6 +69,7 @@ const BuyCoinsKPay = () => {
   const [transactionRef, setTransactionRef] = useState("");
   const [note, setNote] = useState("");
   const [screenshot, setScreenshot] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [loadingRequests, setLoadingRequests] = useState(true);
   const [requestError, setRequestError] = useState("");
@@ -106,6 +108,16 @@ const BuyCoinsKPay = () => {
     },
     [url]
   );
+
+  useEffect(() => {
+    if (!screenshot) {
+      setPreviewUrl("");
+      return undefined;
+    }
+    const objectUrl = URL.createObjectURL(screenshot);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [screenshot]);
 
   const fetchMyRequests = useCallback(
     async (showSpinner = false) => {
@@ -170,6 +182,25 @@ const BuyCoinsKPay = () => {
     return () => clearInterval(pollId);
   }, [activeToken, navigate, fetchMyRequests, refreshCoins]);
 
+  const handleScreenshotChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setScreenshot(null);
+      return;
+    }
+    if (!file.type || !file.type.startsWith("image/")) {
+      toast.warning("Image file သာ ရွေးချယ်ပါ");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_SCREENSHOT_BYTES) {
+      toast.warning("Screenshot ဆိုဒ် 20MB ထက် မကျော်ရပါ");
+      e.target.value = "";
+      return;
+    }
+    setScreenshot(file);
+  };
+
   const handleCopy = async (text, label) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -212,7 +243,7 @@ const BuyCoinsKPay = () => {
 
       const res = await axios.post(endpoint, formData, {
         headers: activeHeaders(),
-        timeout: 8000,
+        timeout: 15000,
       });
 
       if (res.data?.success) {
@@ -335,7 +366,7 @@ const BuyCoinsKPay = () => {
         style={{
           padding: "20px",
           borderRadius: "16px",
-          background: "rgba(15, 23, 42, 0.9)",
+          background: "#0f172a",
           border: "1px solid rgba(255,255,255,0.12)",
           marginBottom: "20px",
         }}
@@ -363,7 +394,7 @@ const BuyCoinsKPay = () => {
                   border: selected
                     ? `2px solid ${ch.accent}`
                     : "1px solid rgba(255,255,255,0.14)",
-                  background: selected ? ch.bg : "rgba(3, 7, 18, 0.65)",
+                  background: selected ? ch.bg : "#030712",
                   color: "#f9fafb",
                   cursor: "pointer",
                   textAlign: "left",
@@ -379,7 +410,13 @@ const BuyCoinsKPay = () => {
                 >
                   {ch.label}
                 </div>
-                <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "4px" }}>
+                <div
+                  style={{
+                    fontSize: "12px",
+                    color: "#9ca3af",
+                    marginTop: "4px",
+                  }}
+                >
                   {ch.phone}
                 </div>
               </button>
@@ -393,7 +430,7 @@ const BuyCoinsKPay = () => {
         style={{
           padding: "20px",
           borderRadius: "16px",
-          background: "rgba(15, 23, 42, 0.9)",
+          background: "#0f172a",
           border: "1px solid rgba(255,255,255,0.12)",
           marginBottom: "20px",
         }}
@@ -428,13 +465,15 @@ const BuyCoinsKPay = () => {
                     : "1px solid rgba(255,255,255,0.14)",
                   background: isSelected
                     ? "rgba(251, 191, 36, 0.16)"
-                    : "rgba(3, 7, 18, 0.65)",
+                    : "#030712",
                   color: "#fef3c7",
                   cursor: "pointer",
                   textAlign: "left",
                 }}
               >
-                <div style={{ fontSize: "11px", color: "#fbbf24", fontWeight: 700 }}>
+                <div
+                  style={{ fontSize: "11px", color: "#fbbf24", fontWeight: 700 }}
+                >
                   {pkg.label}
                 </div>
                 <div
@@ -532,7 +571,7 @@ const BuyCoinsKPay = () => {
         style={{
           padding: "20px",
           borderRadius: "16px",
-          background: "rgba(15, 23, 42, 0.9)",
+          background: "#0f172a",
           border: "1px solid rgba(255,255,255,0.12)",
           marginBottom: "20px",
         }}
@@ -549,7 +588,7 @@ const BuyCoinsKPay = () => {
               alignItems: "center",
               padding: "10px 12px",
               borderRadius: "10px",
-              background: "rgba(3, 7, 18, 0.7)",
+              background: "#030712",
             }}
           >
             <div>
@@ -560,8 +599,14 @@ const BuyCoinsKPay = () => {
             </div>
             <button
               type="button"
-              onClick={() => handleCopy(activeChannel.accountName, "Account Name")}
-              style={{ padding: "6px 10px", borderRadius: "8px", cursor: "pointer" }}
+              onClick={() =>
+                handleCopy(activeChannel.accountName, "Account Name")
+              }
+              style={{
+                padding: "6px 10px",
+                borderRadius: "8px",
+                cursor: "pointer",
+              }}
             >
               Copy
             </button>
@@ -574,7 +619,7 @@ const BuyCoinsKPay = () => {
               alignItems: "center",
               padding: "10px 12px",
               borderRadius: "10px",
-              background: "rgba(3, 7, 18, 0.7)",
+              background: "#030712",
             }}
           >
             <div>
@@ -588,9 +633,16 @@ const BuyCoinsKPay = () => {
             <button
               type="button"
               onClick={() =>
-                handleCopy(activeChannel.phone, `${activeChannel.shortLabel} Phone`)
+                handleCopy(
+                  activeChannel.phone,
+                  `${activeChannel.shortLabel} Phone`
+                )
               }
-              style={{ padding: "6px 10px", borderRadius: "8px", cursor: "pointer" }}
+              style={{
+                padding: "6px 10px",
+                borderRadius: "8px",
+                cursor: "pointer",
+              }}
             >
               Copy
             </button>
@@ -618,14 +670,25 @@ const BuyCoinsKPay = () => {
             <button
               type="button"
               onClick={() => handleCopy(referenceCode, "Reference Code")}
-              style={{ padding: "6px 10px", borderRadius: "8px", cursor: "pointer" }}
+              style={{
+                padding: "6px 10px",
+                borderRadius: "8px",
+                cursor: "pointer",
+              }}
             >
               Copy
             </button>
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "14px" }}>
+        <div
+          style={{
+            display: "flex",
+            gap: "10px",
+            flexWrap: "wrap",
+            marginTop: "14px",
+          }}
+        >
           <button
             type="button"
             onClick={() => navigate("/chat")}
@@ -669,7 +732,7 @@ const BuyCoinsKPay = () => {
           gap: "12px",
           padding: "20px",
           borderRadius: "16px",
-          background: "rgba(15, 23, 42, 0.9)",
+          background: "#0f172a",
           border: "1px solid rgba(255,255,255,0.12)",
           marginBottom: "20px",
         }}
@@ -713,10 +776,30 @@ const BuyCoinsKPay = () => {
           <input
             type="file"
             accept="image/*"
-            onChange={(e) => setScreenshot(e.target.files?.[0] || null)}
+            onChange={handleScreenshotChange}
             style={{ display: "block", marginTop: "6px" }}
           />
         </label>
+
+        {previewUrl && (
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <img
+              src={previewUrl}
+              alt="Selected slip preview"
+              style={{
+                width: "64px",
+                height: "64px",
+                objectFit: "cover",
+                borderRadius: "8px",
+                border: "1px solid rgba(255,255,255,0.2)",
+              }}
+            />
+            <span style={{ fontSize: "12.5px", color: "#9ca3af" }}>
+              {screenshot?.name} (
+              {((screenshot?.size || 0) / (1024 * 1024)).toFixed(2)} MB)
+            </span>
+          </div>
+        )}
 
         <input
           type="text"
@@ -748,7 +831,9 @@ const BuyCoinsKPay = () => {
         >
           {submitting
             ? "ပို့နေပါသည်..."
-            : `✓ Submit ${activeChannel.shortLabel} Top-Up Request (MMK ${totalMMK.toLocaleString()} • ${activeCoins.toLocaleString()} Coins)`}
+            : `✓ Submit ${
+                activeChannel.shortLabel
+              } Top-Up Request (MMK ${totalMMK.toLocaleString()} • ${activeCoins.toLocaleString()} Coins)`}
         </button>
       </form>
 
@@ -757,7 +842,7 @@ const BuyCoinsKPay = () => {
         style={{
           padding: "20px",
           borderRadius: "16px",
-          background: "rgba(15, 23, 42, 0.9)",
+          background: "#0f172a",
           border: "1px solid rgba(255,255,255,0.12)",
         }}
       >
@@ -806,7 +891,7 @@ const BuyCoinsKPay = () => {
                     gap: "10px",
                     padding: "12px",
                     borderRadius: "10px",
-                    background: "rgba(3, 7, 18, 0.72)",
+                    background: "#030712",
                   }}
                 >
                   <div>

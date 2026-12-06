@@ -7,7 +7,7 @@
   max-width: 1180px;
   margin: 28px auto;
   padding: 0 18px 60px;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Outfit', 'Inter', sans-serif;
   color: #fafafa;
 }
 
@@ -127,9 +127,18 @@
   min-width: 0;
 }
 
+.admin-row-media a {
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
 .admin-row-media img {
-  width: 52px;
-  height: 52px;
+  display: block;
+  width: 56px;
+  height: 56px;
   border-radius: 10px;
   object-fit: cover;
   flex-shrink: 0;
