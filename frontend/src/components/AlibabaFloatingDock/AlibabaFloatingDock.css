@@ -1,0 +1,159 @@
+.ali-dock-root {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 998;
+  font-family: "Outfit", system-ui, -apple-system, sans-serif;
+}
+
+.ali-dock-panel {
+  display: flex;
+  flex-direction: column;
+  width: 72px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.14);
+  overflow: hidden;
+}
+
+.ali-dock-btn {
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 6px;
+  border: none;
+  background: #ffffff;
+  color: #1f2937;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ali-dock-btn:hover {
+  background: #fff7f2;
+  color: #ff6a00;
+}
+
+.ali-dock-btn:active {
+  background: #ffede2;
+}
+
+.ali-dock-transfer-btn .ali-dock-icon,
+.ali-dock-transfer-btn .ali-dock-label {
+  color: #ff6a00;
+  font-weight: 700;
+}
+
+.ali-dock-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+}
+
+.ali-dock-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.ali-dock-badge {
+  position: absolute;
+  top: -5px;
+  right: -9px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ff6a00;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: "JetBrains Mono", monospace;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ali-dock-label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ali-dock-meta {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #374151;
+  font-family: "JetBrains Mono", monospace;
+  line-height: 1;
+}
+
+.ali-dock-top-btn.is-idle {
+  opacity: 0.65;
+}
+
+.ali-dock-divider {
+  width: 100%;
+  height: 1px;
+  background: #f1f5f9;
+}
+
+/* 12-inch Tablet (1024px - 1366px portrait & landscape / touch) */
+@media (max-width: 1366px) and (pointer: coarse),
+  (min-width: 1000px) and (max-width: 1366px) {
+  .ali-dock-root {
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(22px, env(safe-area-inset-bottom));
+  }
+
+  .ali-dock-panel {
+    width: 78px;
+    border-radius: 16px;
+  }
+
+  .ali-dock-btn {
+    min-height: 64px;
+    padding: 9px 6px;
+    gap: 4px;
+  }
+
+  .ali-dock-icon {
+    font-size: 19px;
+  }
+
+  .ali-dock-label {
+    font-size: 11.5px;
+  }
+}
+
+/* Mobile & small screens */
+@media (max-width: 768px) {
+  .ali-dock-root {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+
+  .ali-dock-panel {
+    width: 62px;
+    border-radius: 12px;
+  }
+
+  .ali-dock-btn {
+    min-height: 54px;
+    padding: 6px 4px;
+  }
+
+  .ali-dock-label {
+    font-size: 10px;
+  }
+}

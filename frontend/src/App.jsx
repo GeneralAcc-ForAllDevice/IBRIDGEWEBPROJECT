@@ -4,10 +4,9 @@ import React, {
   lazy,
   Suspense,
   Component,
-  useContext,
 } from "react";
 import Navbar from "./components/Navbar/Navbar";
-import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import Home from "./pages/Home/Home";
 import Footer from "./components/Footer/Footer";
 import LoginPopup from "./components/LoginPopup/LoginPopup";
@@ -16,9 +15,7 @@ import "react-toastify/dist/ReactToastify.css";
 import MobileBottomNav from "./components/MobileBottomNav/MobileBottomNav";
 import GlobalVideoCall from "./components/GlobalVideoCall/GlobalVideoCall";
 import BackgroundUploadBanner from "./components/BackgroundUploadBanner/BackgroundUploadBanner";
-import { StoreContext } from "./context/StoreContext";
-
-const RATE_MMK_PER_COIN = 1; // 1 Coin = 1 MMK
+import AlibabaFloatingDock from "./components/AlibabaFloatingDock/AlibabaFloatingDock";
 
 const AdminDashboard = lazy(() => import("./pages/Admin/AdminDashboard"));
 const Softwares = lazy(() => import("./pages/Softwares/Softwares"));
@@ -102,175 +99,6 @@ class RouteErrorBoundary extends Component {
 
 const getIsMobile = () =>
   typeof window !== "undefined" ? window.innerWidth <= 768 : false;
-
-const FloatingTransferButton = ({ isMobile = false }) => {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const { token, coins, refreshCoins } = useContext(StoreContext) || {};
-
-  const activeToken =
-    token ||
-    (typeof window !== "undefined" ? localStorage.getItem("token") : "");
-  const numericCoins = Number(coins ?? 0);
-  const balanceMMK = numericCoins * RATE_MMK_PER_COIN;
-
-  useEffect(() => {
-    if (!activeToken || typeof refreshCoins !== "function") return;
-    refreshCoins(activeToken);
-
-    const interval = setInterval(() => {
-      refreshCoins(activeToken);
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, [activeToken, refreshCoins]);
-
-  if (pathname.startsWith("/chat") || pathname === "/transfer") {
-    return null;
-  }
-
-  return (
-    <button
-      type="button"
-      className="floating-transfer-button"
-      onClick={() => {
-        if (!activeToken) {
-          window.dispatchEvent(new CustomEvent("ibridge:open-login"));
-          return;
-        }
-        navigate("/transfer");
-      }}
-      aria-label="Open Coin Transfer"
-      style={{
-        position: "fixed",
-        left: isMobile ? "14px" : "20px",
-        bottom: isMobile ? "78px" : "20px",
-        zIndex: 998,
-        display: "inline-flex",
-        alignItems: "center",
-        gap: isMobile ? "8px" : "10px",
-        padding: isMobile ? "8px 12px" : "10px 15px",
-        borderRadius: "999px",
-        border: "1px solid #fed7aa",
-        background: "#ffffff",
-        color: "#111827",
-        boxShadow: "0 8px 22px rgba(17, 24, 39, 0.14)",
-        fontFamily: '"Outfit", system-ui, -apple-system, sans-serif',
-        cursor: "pointer",
-        maxWidth: "calc(100vw - 120px)",
-      }}
-    >
-      <span
-        style={{
-          width: isMobile ? "26px" : "30px",
-          height: isMobile ? "26px" : "30px",
-          borderRadius: "50%",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-          background: "#ff6a00",
-          color: "#ffffff",
-          fontFamily: '"JetBrains Mono", monospace',
-          fontWeight: 800,
-          fontSize: isMobile ? "13px" : "15px",
-        }}
-      >
-        ⇄
-      </span>
-      <span
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "flex-start",
-          lineHeight: 1.15,
-          overflow: "hidden",
-        }}
-      >
-        <span
-          style={{
-            fontWeight: 800,
-            fontSize: isMobile ? "12px" : "13px",
-            color: "#ff6a00",
-            whiteSpace: "nowrap",
-          }}
-        >
-          Transfer
-        </span>
-        <span
-          style={{
-            fontFamily: '"JetBrains Mono", monospace',
-            fontSize: isMobile ? "10px" : "11px",
-            color: "#374151",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {activeToken
-            ? `MMK ${balanceMMK.toLocaleString()} • ${numericCoins.toLocaleString()}`
-            : "1 Coin = 1 MMK"}
-        </span>
-      </span>
-    </button>
-  );
-};
-
-const FloatingChatButton = () => {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const { token } = useContext(StoreContext) || {};
-  const [unread, setUnread] = useState(0);
-
-  useEffect(() => {
-    if (!token) {
-      setUnread(0);
-      return;
-    }
-
-    const calculateUnread = () => {
-      try {
-        const readCounts = JSON.parse(
-          localStorage.getItem("chat_read_counts") || "{}"
-        );
-        const activity = JSON.parse(
-          localStorage.getItem("chat_last_activity") || "{}"
-        );
-        const total = Object.keys(activity).reduce((sum, userId) => {
-          const last = Number(activity[userId] || 0);
-          const read = Number(readCounts[userId] || 0);
-          return sum + (last > read ? 1 : 0);
-        }, 0);
-        setUnread(total);
-      } catch {
-        setUnread(0);
-      }
-    };
-
-    calculateUnread();
-    const interval = setInterval(calculateUnread, 4000);
-    return () => clearInterval(interval);
-  }, [token]);
-
-  if (pathname.startsWith("/chat")) return null;
-
-  return (
-    <button
-      type="button"
-      className="floating-chat-button"
-      onClick={() => {
-        if (!token) {
-          window.dispatchEvent(new CustomEvent("ibridge:open-login"));
-          return;
-        }
-        navigate("/chat/friends");
-      }}
-      aria-label="Open Live Chat"
-    >
-      <span className="floating-chat-icon">💬</span>
-      {unread > 0 && <span className="floating-chat-badge">{unread}</span>}
-      <span className="floating-chat-label">Chat</span>
-    </button>
-  );
-};
 
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
@@ -377,8 +205,7 @@ const App = () => {
       {!isChatRoute && <MobileBottomNav setShowLogin={setShowLogin} />}
       {!isChatRoute && <Footer />}
       <ToastContainer position="top-right" autoClose={1800} theme="light" />
-      <FloatingTransferButton isMobile={isMobile} />
-      <FloatingChatButton />
+      <AlibabaFloatingDock />
     </>
   );
 };
