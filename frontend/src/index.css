@@ -1,4 +1,4 @@
-/* Game of Thrones Floating Message / Chat Button */
+/* Alibaba Floating Message / Chat Button */
 .floating-chat-button {
   position: fixed;
   bottom: 24px;
@@ -9,24 +9,26 @@
   gap: 8px;
   padding: 11px 17px;
   border-radius: 999px;
-  border: 1px solid #e5c158;
-  background: linear-gradient(180deg, rgba(153, 27, 27, 0.96), rgba(88, 16, 16, 0.98));
-  color: #fef3c7;
-  font-family: "Outfit", Georgia, serif;
+  border: 1px solid #e85d00;
+  background: linear-gradient(180deg, #ff7a1a 0%, #ff6a00 100%);
+  color: #ffffff;
+  font-family: "Outfit", system-ui, -apple-system, sans-serif;
   font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   cursor: pointer;
   box-shadow:
-    0 14px 34px rgba(0, 0, 0, 0.65),
-    0 0 18px rgba(212, 175, 55, 0.22);
-  transition: transform 0.18s ease, filter 0.18s ease, border-color 0.18s ease;
+    0 8px 22px rgba(255, 106, 0, 0.28),
+    0 2px 6px rgba(17, 24, 39, 0.12);
+  transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
 .floating-chat-button:hover {
   transform: translateY(-2px);
-  filter: brightness(1.1);
-  border-color: #f6d87e;
+  background: linear-gradient(180deg, #ff6a00 0%, #e85d00 100%);
+  box-shadow:
+    0 12px 26px rgba(255, 106, 0, 0.36),
+    0 4px 10px rgba(17, 24, 39, 0.14);
 }
 
 .floating-chat-button:active {
@@ -36,12 +38,13 @@
 .floating-chat-icon {
   font-family: "JetBrains Mono", monospace;
   font-size: 14px;
-  color: #f5c84c;
+  color: #ffffff;
   line-height: 1;
 }
 
 .floating-chat-label {
   line-height: 1;
+  color: #ffffff;
 }
 
 .floating-chat-badge {
@@ -49,8 +52,9 @@
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: #f5c84c;
-  color: #140b0c;
+  background: #ffffff;
+  color: #ff6a00;
+  border: 1px solid #ffd5b8;
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
   font-weight: 800;
@@ -60,7 +64,7 @@
   box-sizing: border-box;
 }
 
-/* Stay above MobileBottomNav on mobile and hide when reel viewer is open */
+/* Stay above MobileBottomNav on mobile and hide when reel viewer or chat is open */
 body.reel-viewer-open .floating-chat-button,
 body.chat-only-mode .floating-chat-button {
   display: none;

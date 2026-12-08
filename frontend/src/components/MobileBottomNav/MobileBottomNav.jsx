@@ -8,22 +8,27 @@ const MobileBottomNav = ({ setShowLogin }) => {
   const { pathname } = useLocation();
   const { token, cartItems } = useContext(StoreContext);
 
-  // Cart ထဲက စုစုပေါင်း ပစ္စည်းအရေအတွက် တွက်ခြင်း
+  const activeToken =
+    token ||
+    (typeof window !== "undefined" ? localStorage.getItem("token") : "");
+
   const totalCartCount = Object.values(cartItems || {}).reduce(
-    (sum, qty) => sum + (qty > 0 ? qty : 0),
+    (sum, qty) => sum + (Number(qty) > 0 ? Number(qty) : 0),
     0
   );
 
   const handleProtectedNav = (path) => {
-    if (!token) {
-      setShowLogin(true);
+    if (!activeToken) {
+      if (typeof setShowLogin === "function") {
+        setShowLogin(true);
+      }
       return;
     }
     navigate(path);
   };
 
   return (
-    <nav className="mobile-bottom-nav">
+    <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
       <button
         type="button"
         onClick={() => navigate("/")}
@@ -44,13 +49,24 @@ const MobileBottomNav = ({ setShowLogin }) => {
 
       <button
         type="button"
+        onClick={() => navigate("/softwares")}
+        className={`mob-nav-item ${pathname === "/softwares" ? "active" : ""}`}
+      >
+        <span className="mob-nav-icon">💿</span>
+        <span className="mob-nav-label">Apps</span>
+      </button>
+
+      <button
+        type="button"
         onClick={() => navigate("/cart")}
         className={`mob-nav-item ${pathname === "/cart" ? "active" : ""}`}
       >
         <div className="mob-icon-wrap">
           <span className="mob-nav-icon">🛒</span>
           {totalCartCount > 0 && (
-            <span className="mob-cart-badge">{totalCartCount}</span>
+            <span className="mob-cart-badge">
+              {totalCartCount > 99 ? "99+" : totalCartCount}
+            </span>
           )}
         </div>
         <span className="mob-nav-label">Cart</span>
@@ -62,15 +78,9 @@ const MobileBottomNav = ({ setShowLogin }) => {
         className={`mob-nav-item ${pathname === "/profile" ? "active" : ""}`}
       >
         <span className="mob-nav-icon">👤</span>
-        <span className="mob-nav-label">{token ? "Profile" : "Sign In"}</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => navigate("/softwares")}
-        className={`mob-nav-item ${pathname === "/softwares" ? "active" : ""}`}
-      >
-        <span className="mob-nav-icon">💿</span>
-        <span className="mob-nav-label">Apps</span>
+        <span className="mob-nav-label">
+          {activeToken ? "My IBRIDGE" : "Sign In"}
+        </span>
       </button>
     </nav>
   );

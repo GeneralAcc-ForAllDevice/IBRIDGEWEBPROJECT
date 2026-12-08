@@ -6,7 +6,15 @@ import axios from "axios";
 import { toast } from "react-toastify";
 
 const LoginPopup = ({ setShowLogin }) => {
-  const { url, setToken, setRole, setUserName, setUser } = useContext(StoreContext);
+  const {
+    url,
+    setToken,
+    setRole,
+    setUserName,
+    setUserAvatar,
+    setUser,
+    refreshCoins,
+  } = useContext(StoreContext);
 
   const [currentState, setCurrentState] = useState("Login");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,14 +35,19 @@ const LoginPopup = ({ setShowLogin }) => {
     event.preventDefault();
     if (isSubmitting) return;
 
+    const cleanBase = String(url || "").trim().replace(/\/+$/, "");
     const endpoint =
       currentState === "Login" ? "/api/user/login" : "/api/user/register";
-    const newUrl = `${url}${endpoint}`;
+    const newUrl = `${cleanBase}${endpoint}`;
 
     const payload =
       currentState === "Login"
-        ? { email: data.email, password: data.password }
-        : data;
+        ? { email: data.email.trim(), password: data.password }
+        : {
+            name: data.name.trim(),
+            email: data.email.trim(),
+            password: data.password,
+          };
 
     setIsSubmitting(true);
     try {
@@ -44,27 +57,45 @@ const LoginPopup = ({ setShowLogin }) => {
         const nextToken = response.data.token || "";
         const userRole = response.data.role || "user";
         const nameToSave = response.data.name || data.name || "User";
+        const avatarToSave =
+          response.data.avatar || response.data.user?.avatar || "";
 
         setToken(nextToken);
         if (nextToken) {
           localStorage.setItem("token", nextToken);
         }
 
-        setRole(userRole);
+        if (typeof setRole === "function") {
+          setRole(userRole);
+        }
         localStorage.setItem("role", userRole);
 
-        setUserName(nameToSave);
+        if (typeof setUserName === "function") {
+          setUserName(nameToSave);
+        }
         localStorage.setItem("userName", nameToSave);
+
+        if (avatarToSave) {
+          if (typeof setUserAvatar === "function") {
+            setUserAvatar(avatarToSave);
+          }
+          localStorage.setItem("userAvatar", avatarToSave);
+        }
 
         if (typeof setUser === "function") {
           const userObj = response.data.user || {
             _id: response.data.userId || response.data.id || "",
             name: nameToSave,
-            email: data.email,
+            email: data.email.trim(),
             role: userRole,
+            avatar: avatarToSave,
           };
           setUser(userObj);
           localStorage.setItem("user", JSON.stringify(userObj));
+        }
+
+        if (nextToken && typeof refreshCoins === "function") {
+          refreshCoins(nextToken);
         }
 
         toast.success(
@@ -110,12 +141,22 @@ const LoginPopup = ({ setShowLogin }) => {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="login-popup-title">
-          <h2>{currentState}</h2>
-          <img
+          <div>
+            <span className="ali-login-eyebrow">IBRIDGE ACCOUNT</span>
+            <h2>{currentState}</h2>
+          </div>
+          <button
+            type="button"
+            className="login-close-btn"
             onClick={() => setShowLogin(false)}
-            src={assets.cross_icon}
-            alt="Close"
-          />
+            aria-label="Close"
+          >
+            {assets.cross_icon ? (
+              <img src={assets.cross_icon} alt="Close" />
+            ) : (
+              "✕"
+            )}
+          </button>
         </div>
 
         <div className="login-popup-inputs">
@@ -163,36 +204,57 @@ const LoginPopup = ({ setShowLogin }) => {
           </div>
         </div>
 
-        <button type="submit" className="login-submit-btn" disabled={isSubmitting}>
+        <button
+          type="submit"
+          className="login-submit-btn"
+          disabled={isSubmitting}
+        >
           {isSubmitting
             ? "Please wait..."
             : currentState === "Sign Up"
             ? "Create Account"
-            : "Login"}
+            : "Sign in"}
         </button>
 
         {currentState === "Sign Up" && (
           <div className="login-popup-condition">
             <input type="checkbox" required />
-            <p>By continuing, I agree to the terms of use & privacy policy.</p>
+            <p>
+              By continuing, I agree to the terms of use &amp; privacy policy.
+            </p>
           </div>
         )}
 
-        {currentState === "Login" ? (
-          <p>
-            Create a new account?{" "}
-            <span onClick={() => setCurrentState("Sign Up")}>Click here</span>
-          </p>
-        ) : (
-          <p>
-            Already have an account?{" "}
-            <span onClick={() => setCurrentState("Login")}>Login here</span>
-          </p>
-        )}
+        <div className="login-switch-row">
+          {currentState === "Login" ? (
+            <p>
+              Create a new account?{" "}
+              <span
+                onClick={() => {
+                  setCurrentState("Sign Up");
+                  setShowPassword(false);
+                }}
+              >
+                Click here
+              </span>
+            </p>
+          ) : (
+            <p>
+              Already have an account?{" "}
+              <span
+                onClick={() => {
+                  setCurrentState("Login");
+                  setShowPassword(false);
+                }}
+              >
+                Login here
+              </span>
+            </p>
+          )}
+        </div>
       </form>
     </div>
   );
 };
 
 export default LoginPopup;
-

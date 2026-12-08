@@ -1,40 +1,45 @@
 .profile-container {
-  max-width: 980px;
-  margin: 28px auto 72px;
-  padding: 0 18px;
-  color: #f3f4f6;
-  font-family: "Outfit", system-ui, -apple-system, sans-serif;
+  max-width: 1080px;
+  margin: 24px auto;
+  padding: 0 16px 84px;
+  color: #111827;
+  box-sizing: border-box;
 }
 
 .profile-header {
-  margin-bottom: 18px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
 }
 
 .profile-badge {
   display: inline-block;
-  font-family: "JetBrains Mono", monospace;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #34d399;
-  background: rgba(52, 211, 153, 0.12);
-  border: 1px solid rgba(52, 211, 153, 0.35);
-  padding: 4px 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 3px 10px;
   border-radius: 999px;
   margin-bottom: 8px;
 }
 
 .profile-header h2 {
   margin: 0 0 6px;
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 800;
-  color: #ffffff;
+  color: #111827;
 }
 
 .profile-header p {
   margin: 0;
-  font-size: 14px;
-  color: #9ca3af;
+  font-size: 13.5px;
+  color: #6b7280;
+  line-height: 1.5;
 }
 
 /* Coin Wallet Banner */
@@ -44,300 +49,262 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 14px;
-  padding: 18px 22px;
+  background: #ffffff;
+  border: 1px solid #ffd5b8;
   border-radius: 16px;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(3, 7, 18, 0.98));
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
-  margin-bottom: 20px;
+  padding: 18px 22px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 10px rgba(255, 106, 0, 0.06);
 }
 
 .coin-wallet-label {
   display: block;
-  font-family: "JetBrains Mono", monospace;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #fbbf24;
-  margin-bottom: 4px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #6b7280;
+  margin-bottom: 6px;
 }
 
 .coin-wallet-amount {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 24px;
-  font-weight: 800;
-  color: #fef3c7;
-}
-
-.coin-mmk-prefix {
-  color: #fbbf24;
-  font-weight: 800;
-}
-
-.coin-sub-badge {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #34d399;
-  background: rgba(52, 211, 153, 0.12);
-  border: 1px solid rgba(52, 211, 153, 0.35);
-  padding: 3px 9px;
-  border-radius: 999px;
-}
-
-.coin-wallet-actions {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.coin-buy-kpay-btn {
-  padding: 10px 16px;
-  border-radius: 10px;
-  border: none;
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
-  color: #030712;
+.coin-mmk-prefix {
+  font-size: 22px;
   font-weight: 800;
-  font-size: 13.5px;
-  cursor: pointer;
-  transition: transform 0.15s ease, filter 0.15s ease;
+  color: #ea580c;
 }
 
-.coin-buy-kpay-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.06);
+.coin-sub-badge {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.coin-wallet-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.coin-buy-kpay-btn {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(90deg, #ff7a1a 0%, #ff4d00 100%);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(255, 106, 0, 0.22);
 }
 
 .coin-refresh-btn {
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(251, 191, 36, 0.4);
-  background: rgba(251, 191, 36, 0.1);
-  color: #fbbf24;
-  font-family: "JetBrains Mono", monospace;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  color: #111827;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .coin-refresh-btn:hover {
-  background: rgba(251, 191, 36, 0.2);
+  border-color: #ff6a00;
+  color: #ff6a00;
 }
 
 /* Tabs */
 .profile-tabs {
   display: flex;
   gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 18px;
 }
 
 .profile-tab-btn {
-  padding: 10px 16px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(15, 23, 42, 0.75);
-  color: #d1d5db;
-  font-size: 13.5px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #374151;
+  font-size: 12.5px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .profile-tab-btn:hover {
-  border-color: rgba(251, 191, 36, 0.45);
-  color: #ffffff;
+  border-color: #ff6a00;
+  color: #ff6a00;
 }
 
 .profile-tab-btn.active {
-  background: rgba(251, 191, 36, 0.16);
-  border-color: #fbbf24;
-  color: #fbbf24;
-}
-
-/* Form & Cards */
-.profile-upload-card {
-  background: rgba(15, 23, 42, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
-  padding: 22px;
-  margin-bottom: 22px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
-}
-
-.profile-upload-card h3 {
-  margin: 0 0 16px;
-  font-size: 18px;
-  font-weight: 700;
+  background: linear-gradient(90deg, #ff7a1a 0%, #ff4d00 100%);
+  border-color: #ff6a00;
   color: #ffffff;
+  box-shadow: 0 4px 12px rgba(255, 106, 0, 0.22);
+}
+
+/* Upload & Edit Cards */
+.profile-upload-card,
+.my-softwares-section {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.03);
+}
+
+.profile-upload-card h3,
+.my-softwares-section h3 {
+  margin: 0 0 14px;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #111827;
 }
 
 .profile-avatar-box {
-  text-align: center;
-  margin-bottom: 20px;
-}
-
-.profile-avatar-img {
-  width: 112px;
-  height: 112px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 3px solid #fbbf24;
-  margin-bottom: 10px;
-}
-
-.profile-avatar-label {
-  cursor: pointer;
-  font-weight: 700;
-  font-size: 13.5px;
-  color: #fbbf24;
-  display: inline-block;
-}
-
-.profile-avatar-input {
-  display: block;
-  margin: 8px auto 0;
-  color: #d1d5db;
-  font-size: 12.5px;
-}
-
-.profile-row {
   display: flex;
-  gap: 14px;
+  align-items: center;
+  gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 14px;
 }
 
+.profile-avatar-img {
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 2px solid #ffd5b8;
+}
+
+.profile-avatar-label {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  color: #111827;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-avatar-input {
+  display: none;
+}
+
+.profile-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
 .profile-field-col {
-  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
 }
 
 .profile-field-block {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .profile-field-label {
   display: block;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #e5e7eb;
-  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #374151;
+  margin-bottom: 5px;
 }
 
 .profile-input,
 .profile-textarea,
-.profile-select {
+.profile-select,
+.profile-status-select {
   width: 100%;
-  padding: 11px 13px;
+  padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: #030712;
-  color: #f9fafb;
-  font-size: 14px;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  color: #111827;
+  font-size: 13.5px;
   font-family: inherit;
+  outline: none;
   box-sizing: border-box;
-  margin-bottom: 12px;
-}
-
-.profile-row .profile-input,
-.profile-row .profile-select {
-  margin-bottom: 0;
 }
 
 .profile-input:focus,
 .profile-textarea:focus,
-.profile-select:focus {
-  outline: none;
-  border-color: #fbbf24;
+.profile-select:focus,
+.profile-status-select:focus {
+  border-color: #ff6a00;
+  background: #ffffff;
 }
 
-.file-box {
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px dashed rgba(255, 255, 255, 0.22);
-  background: rgba(3, 7, 18, 0.65);
-  margin-bottom: 14px;
-}
-
-.file-box label {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #e5e7eb;
-  margin-bottom: 8px;
+.profile-textarea {
+  resize: vertical;
+  margin-bottom: 12px;
 }
 
 .file-upload-group {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.file-box {
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f9fafb;
+  border: 1px dashed #d1d5db;
+}
+
+.file-box label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #374151;
+  margin-bottom: 6px;
 }
 
 .image-preview {
   display: block;
-  max-width: 140px;
-  max-height: 110px;
+  width: 92px;
+  height: 92px;
   object-fit: cover;
   border-radius: 10px;
   margin-top: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-/* Progress Bar */
-.profile-progress-wrap {
-  margin: 14px 0;
-  width: 100%;
-}
-
-.profile-progress-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #e5e7eb;
-}
-
-.profile-progress-pct {
-  font-family: "JetBrains Mono", monospace;
-  color: #fbbf24;
-}
-
-.profile-progress-track {
-  width: 100%;
-  height: 10px;
-  background-color: #1f2937;
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.profile-progress-fill {
-  height: 100%;
-  background-color: #fbbf24;
-  transition: width 0.2s ease;
-  border-radius: 999px;
-}
-
-.profile-progress-fill.complete {
-  background-color: #10b981;
+  border: 1px solid #e5e7eb;
 }
 
 .profile-submit-btn {
   width: 100%;
-  padding: 12px 18px;
-  border-radius: 10px;
+  margin-top: 6px;
+  padding: 12px 16px;
+  border-radius: 999px;
   border: none;
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
-  color: #030712;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 13px;
+  background: linear-gradient(90deg, #ff7a1a 0%, #ff4d00 100%);
+  color: #ffffff;
+  font-size: 13.5px;
   font-weight: 800;
-  letter-spacing: 0.04em;
   cursor: pointer;
+  box-shadow: 0 6px 16px rgba(255, 106, 0, 0.22);
 }
 
 .profile-submit-btn:disabled {
@@ -345,22 +312,46 @@
   cursor: not-allowed;
 }
 
-/* Listings, Orders & Coin Logs */
-.my-softwares-section {
-  background: rgba(15, 23, 42, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
-  padding: 20px;
-  margin-bottom: 22px;
+/* Progress Bar */
+.profile-progress-wrap {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
 }
 
-.my-softwares-section h3 {
-  margin: 0 0 14px;
-  font-size: 17px;
+.profile-progress-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
   font-weight: 700;
-  color: #ffffff;
+  color: #374151;
+  margin-bottom: 6px;
 }
 
+.profile-progress-pct {
+  color: #ff6a00;
+}
+
+.profile-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+.profile-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff7a1a 0%, #ff4d00 100%);
+  transition: width 0.2s ease;
+}
+
+.profile-progress-fill.complete {
+  background: #16a34a;
+}
+
+/* Lists & Coin History */
 .coin-history-head {
   display: flex;
   justify-content: space-between;
@@ -375,17 +366,14 @@
 }
 
 .coin-inline-link-btn {
-  background: transparent;
-  border: none;
-  color: #fbbf24;
+  border: 1px solid #ffd5b8;
+  background: #fff4ec;
+  color: #ff6a00;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 700;
-  font-size: 13.5px;
   cursor: pointer;
-  padding: 0;
-}
-
-.coin-inline-link-btn:hover {
-  text-decoration: underline;
 }
 
 .my-software-list {
@@ -398,154 +386,116 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  flex-wrap: wrap;
   padding: 12px 14px;
   border-radius: 12px;
-  background: rgba(3, 7, 18, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
 }
 
 .my-software-info {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .my-software-info img {
-  width: 52px;
-  height: 52px;
-  border-radius: 10px;
+  width: 56px;
+  height: 56px;
   object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  flex-shrink: 0;
 }
 
-.my-software-info h4,
 .my-software-item h4 {
   margin: 0 0 4px;
-  font-size: 15px;
-  color: #f9fafb;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
 }
 
 .my-software-meta {
   display: flex;
+  align-items: center;
   gap: 6px;
   flex-wrap: wrap;
 }
 
 .meta-badge {
-  font-family: "JetBrains Mono", monospace;
   font-size: 11px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #d1d5db;
+  font-weight: 700;
+  color: #374151;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.empty-text {
+  margin: 0;
+  font-size: 12.5px;
+  color: #6b7280;
 }
 
 .coin-log-date {
-  margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 11.5px;
 }
 
 .coin-log-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
+  text-align: right;
 }
 
 .coin-delta-badge {
-  font-family: "JetBrains Mono", monospace;
+  display: inline-block;
+  font-size: 12.5px;
   font-weight: 800;
-  font-size: 14px;
+  padding: 3px 9px;
+  border-radius: 999px;
 }
 
 .coin-delta-badge.positive {
-  color: #34d399;
+  background: #dcfce7;
+  color: #15803d;
 }
 
 .coin-delta-badge.negative {
-  color: #f87171;
+  background: #fee2e2;
+  color: #b91c1c;
 }
 
 .coin-log-sub {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11.5px;
-  color: #9ca3af;
+  display: block;
+  font-size: 11px;
+  color: #6b7280;
+  margin-top: 2px;
 }
 
 .delete-btn {
-  padding: 8px 13px;
-  border-radius: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  background: rgba(239, 68, 68, 0.14);
-  color: #fca5a5;
-  font-size: 12.5px;
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .delete-btn:hover {
-  background: rgba(239, 68, 68, 0.25);
+  background: #fee2e2;
 }
 
-.empty-text {
-  color: #9ca3af;
-  font-size: 13.5px;
-  margin: 0;
-}
-
-.profile-order-card {
-  align-items: flex-start;
-}
-
-.profile-order-details {
-  flex: 1;
-}
-
-.profile-order-title {
-  color: #fbbf24 !important;
-  margin-bottom: 6px !important;
-}
-
-.profile-order-meta {
-  margin: 4px 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #e5e7eb;
-}
-
-.profile-order-addr {
-  margin: 4px 0 8px;
-  font-size: 13px;
-  color: #9ca3af;
-}
-
-.profile-order-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.profile-order-select {
-  width: 175px;
-  padding: 8px 10px;
-  margin-bottom: 0;
-}
-
-@media (max-width: 640px) {
-  .coin-wallet-banner {
-    padding: 16px;
+@media (max-width: 720px) {
+  .profile-row,
+  .file-upload-group {
+    grid-template-columns: 1fr;
   }
 
-  .my-software-item {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .coin-log-right {
-    align-items: flex-start;
-  }
-
-  .profile-order-select {
-    width: 100%;
+  .profile-container {
+    padding: 0 10px 84px;
+    margin: 14px auto;
   }
 }

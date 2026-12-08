@@ -1,4 +1,11 @@
-import React, { useEffect, useState, lazy, Suspense, Component, useContext } from "react";
+import React, {
+  useEffect,
+  useState,
+  lazy,
+  Suspense,
+  Component,
+  useContext,
+} from "react";
 import Navbar from "./components/Navbar/Navbar";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Home from "./pages/Home/Home";
@@ -7,7 +14,6 @@ import LoginPopup from "./components/LoginPopup/LoginPopup";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import MobileBottomNav from "./components/MobileBottomNav/MobileBottomNav";
-import SpaceBackground from "./components/SpaceBackground/SpaceBackground";
 import GlobalVideoCall from "./components/GlobalVideoCall/GlobalVideoCall";
 import BackgroundUploadBanner from "./components/BackgroundUploadBanner/BackgroundUploadBanner";
 import { StoreContext } from "./context/StoreContext";
@@ -23,9 +29,13 @@ const Verify = lazy(() => import("./pages/Verify/Verify"));
 const MyOrders = lazy(() => import("./pages/MyOrders/MyOrders"));
 const Profile = lazy(() => import("./pages/Profile/Profile"));
 const BuyCoinsKPay = lazy(() => import("./pages/BuyCoinsKPay/BuyCoinsKPay"));
-const CoinTransferPage = lazy(() => import("./pages/CoinTransfer/CoinTransferPage"));
+const CoinTransferPage = lazy(() =>
+  import("./pages/CoinTransfer/CoinTransferPage")
+);
 const Chat = lazy(() => import("./pages/Chat/Chat"));
-const ProductDetail = lazy(() => import("./pages/ProductDetail/ProductDetail"));
+const ProductDetail = lazy(() =>
+  import("./pages/ProductDetail/ProductDetail")
+);
 const Newsfeed = lazy(() => import("./pages/Newsfeed/Newsfeed"));
 
 class RouteErrorBoundary extends Component {
@@ -37,7 +47,7 @@ class RouteErrorBoundary extends Component {
   static getDerivedStateFromError(error) {
     return {
       hasError: true,
-      errorMessage: error?.message || "စာမျက်နှာတွင် အမှားတစ်ခု ဖြစ်ပွားခဲ့သည်",
+      errorMessage: error?.message || "A page error occurred while rendering.",
     };
   }
 
@@ -57,8 +67,13 @@ class RouteErrorBoundary extends Component {
             justifyContent: "center",
             gap: "12px",
             padding: "24px",
-            color: "#fca5a5",
-            fontFamily: '"JetBrains Mono", monospace',
+            color: "#991b1b",
+            background: "#ffffff",
+            border: "1px solid #fecaca",
+            borderRadius: "12px",
+            margin: "24px auto",
+            maxWidth: "600px",
+            fontFamily: '"Outfit", system-ui, -apple-system, sans-serif',
             textAlign: "center",
           }}
         >
@@ -68,15 +83,15 @@ class RouteErrorBoundary extends Component {
             onClick={() => this.setState({ hasError: false, errorMessage: "" })}
             style={{
               padding: "9px 18px",
-              borderRadius: "8px",
-              border: "1px solid #e5c158",
-              background: "linear-gradient(180deg, #991b1b, #691111)",
-              color: "#fef3c7",
+              borderRadius: "999px",
+              border: "none",
+              background: "#ff6a00",
+              color: "#ffffff",
               fontWeight: 700,
               cursor: "pointer",
             }}
           >
-            ပြန်စမ်းကြည့်ရန်
+            Retry
           </button>
         </div>
       );
@@ -94,7 +109,8 @@ const FloatingTransferButton = ({ isMobile = false }) => {
   const { token, coins, refreshCoins } = useContext(StoreContext) || {};
 
   const activeToken =
-    token || (typeof window !== "undefined" ? localStorage.getItem("token") : "");
+    token ||
+    (typeof window !== "undefined" ? localStorage.getItem("token") : "");
   const numericCoins = Number(coins ?? 0);
   const balanceMMK = numericCoins * RATE_MMK_PER_COIN;
 
@@ -124,7 +140,7 @@ const FloatingTransferButton = ({ isMobile = false }) => {
         }
         navigate("/transfer");
       }}
-      aria-label="Coin Transfer စာမျက်နှာ ဖွင့်ရန်"
+      aria-label="Open Coin Transfer"
       style={{
         position: "fixed",
         left: isMobile ? "14px" : "20px",
@@ -133,13 +149,12 @@ const FloatingTransferButton = ({ isMobile = false }) => {
         display: "inline-flex",
         alignItems: "center",
         gap: isMobile ? "8px" : "10px",
-        padding: isMobile ? "9px 12px" : "11px 15px",
+        padding: isMobile ? "8px 12px" : "10px 15px",
         borderRadius: "999px",
-        border: "1px solid rgba(52, 211, 153, 0.55)",
-        background: "linear-gradient(135deg, #0f172a 0%, #030712 100%)",
-        color: "#f3f4f6",
-        boxShadow:
-          "0 10px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(52, 211, 153, 0.22)",
+        border: "1px solid #fed7aa",
+        background: "#ffffff",
+        color: "#111827",
+        boxShadow: "0 8px 22px rgba(17, 24, 39, 0.14)",
         fontFamily: '"Outfit", system-ui, -apple-system, sans-serif',
         cursor: "pointer",
         maxWidth: "calc(100vw - 120px)",
@@ -154,10 +169,10 @@ const FloatingTransferButton = ({ isMobile = false }) => {
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
-          background: "linear-gradient(135deg, #34d399, #10b981)",
-          color: "#030712",
+          background: "#ff6a00",
+          color: "#ffffff",
           fontFamily: '"JetBrains Mono", monospace',
-          fontWeight: 900,
+          fontWeight: 800,
           fontSize: isMobile ? "13px" : "15px",
         }}
       >
@@ -176,7 +191,7 @@ const FloatingTransferButton = ({ isMobile = false }) => {
           style={{
             fontWeight: 800,
             fontSize: isMobile ? "12px" : "13px",
-            color: "#34d399",
+            color: "#ff6a00",
             whiteSpace: "nowrap",
           }}
         >
@@ -186,7 +201,7 @@ const FloatingTransferButton = ({ isMobile = false }) => {
           style={{
             fontFamily: '"JetBrains Mono", monospace',
             fontSize: isMobile ? "10px" : "11px",
-            color: "#fbbf24",
+            color: "#374151",
             whiteSpace: "nowrap",
           }}
         >
@@ -248,7 +263,7 @@ const FloatingChatButton = () => {
         }
         navigate("/chat/friends");
       }}
-      aria-label="Live Chat နှင့် Video Call ဖွင့်ရန်"
+      aria-label="Open Live Chat"
     >
       <span className="floating-chat-icon">💬</span>
       {unread > 0 && <span className="floating-chat-badge">{unread}</span>}
@@ -262,6 +277,15 @@ const App = () => {
   const [isMobile, setIsMobile] = useState(getIsMobile);
   const { pathname } = useLocation();
   const isChatRoute = pathname.startsWith("/chat");
+
+  useEffect(() => {
+    document.body.classList.add("alibaba-theme");
+    document.body.style.backgroundColor = "#f5f7fa";
+    document.body.style.color = "#111827";
+    return () => {
+      document.body.classList.remove("alibaba-theme");
+    };
+  }, []);
 
   useEffect(() => {
     const openLogin = () => setShowLogin(true);
@@ -291,15 +315,16 @@ const App = () => {
 
   return (
     <>
-      <SpaceBackground />
-
       {showLogin ? <LoginPopup setShowLogin={setShowLogin} /> : null}
       <div
-        className="app"
+        className="app alibaba-app-shell"
         style={{
           paddingBottom: isMobile && !isChatRoute ? "88px" : "0",
           position: "relative",
           zIndex: 1,
+          backgroundColor: "#f5f7fa",
+          color: "#111827",
+          minHeight: "100vh",
         }}
       >
         <Navbar setShowLogin={setShowLogin} />
@@ -312,11 +337,12 @@ const App = () => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#f5c84c",
+                  color: "#ff6a00",
+                  fontWeight: 700,
                   fontFamily: '"JetBrains Mono", monospace',
                 }}
               >
-                LOADING...
+                LOADING CATALOG...
               </div>
             }
           >
@@ -345,15 +371,12 @@ const App = () => {
         </RouteErrorBoundary>
       </div>
 
-      {/* Website ၏ မည်သည့်စာမျက်နှာတွင်မဆို ဖုန်းဝင်လာပါက လက်ခံ/ငြင်းပယ်နိုင်ရန် */}
       <GlobalVideoCall />
-
-      {/* ဘယ် route ပြောင်းသွားသွား background upload MB status ဆက်ပြရန် */}
       <BackgroundUploadBanner isMobile={isMobile} />
 
       {!isChatRoute && <MobileBottomNav setShowLogin={setShowLogin} />}
       {!isChatRoute && <Footer />}
-      <ToastContainer position="top-right" autoClose={1800} theme="dark" />
+      <ToastContainer position="top-right" autoClose={1800} theme="light" />
       <FloatingTransferButton isMobile={isMobile} />
       <FloatingChatButton />
     </>

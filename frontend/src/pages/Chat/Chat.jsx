@@ -886,63 +886,144 @@ const Chat = () => {
                 {(text.trim() || chatImage) && (
                   <button
                     type="submit"
+                    className="tt-send-pill-btn"
                     disabled={sending}
-                    className="tt-send-circle-btn"
-                    aria-label="Send"
                   >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="22" y1="2" x2="11" y2="13" />
-                      <polygon points="22 2 15 22 11 13 2 9 22 2" />
-                    </svg>
+                    {sending ? "..." : "Send"}
                   </button>
                 )}
               </form>
             </>
           ) : (
             <div className="tt-empty-room">
-              <p>Select a friend from the inbox to start chatting</p>
+              <div className="tt-empty-room-card">
+                <div className="tt-empty-icon">💬</div>
+                <h3>Your Messages</h3>
+                <p>Select a friend from the inbox to start chatting or video calling.</p>
+              </div>
             </div>
           )}
         </main>
       </div>
 
-      {showFriendModal && modalUser && (
-        <div className="tt-modal-backdrop" onClick={() => setShowFriendModal(false)}>
-          <div className="tt-modal-card" onClick={(e) => e.stopPropagation()}>
+      {/* Full Image Preview Modal */}
+      {previewFullImg && (
+        <div
+          className="tt-lightbox-overlay"
+          onClick={() => setPreviewFullImg(null)}
+        >
+          <div
+            className="tt-lightbox-content"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="tt-lightbox-close"
+              onClick={() => setPreviewFullImg(null)}
+              aria-label="Close image preview"
+            >
+              ✕
+            </button>
+            <img src={previewFullImg} alt="Full preview" />
+          </div>
+        </div>
+      )}
+
+      {/* Friend Profile Modal */}
+      {showFriendModal && (
+        <div
+          className="tt-modal-overlay"
+          onClick={() => setShowFriendModal(false)}
+        >
+          <div
+            className="tt-modal-card"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               className="tt-modal-close"
               onClick={() => setShowFriendModal(false)}
+              aria-label="Close profile modal"
             >
               ✕
             </button>
 
             {loadingProfile ? (
-              <p className="tt-modal-loading">Loading profile...</p>
-            ) : (
-              <>
-                <div className="tt-modal-avatar-wrap">
-                  {renderUserAvatar(modalUser, 86, true, false)}
+              <p className="tt-modal-status">Loading profile...</p>
+            ) : modalUser ? (
+              <div className="tt-modal-body">
+                {renderUserAvatar(modalUser, 84, true, false)}
+                <h3>{modalUser.name || "User"}</h3>
+                <p className="tt-modal-email">{modalUser.email || "-"}</p>
+                <span
+                  className={`tt-modal-presence ${
+                    isUserOnline(modalUser) ? "online" : ""
+                  }`}
+                >
+                  {isUserOnline(modalUser) ? "● Active now" : "○ Offline"}
+                </span>
+
+                {modalUser.bio && (
+                  <p className="tt-modal-bio">{modalUser.bio}</p>
+                )}
+
+                <div className="tt-modal-actions">
+                  {myFriends.includes(modalUser._id) ? (
+                    <>
+                      <button
+                        type="button"
+                        className="tt-pink-btn"
+                        onClick={() => {
+                          setShowFriendModal(false);
+                          handleSelectFriend(modalUser);
+                        }}
+                      >
+                        Message
+                      </button>
+                      <button
+                        type="button"
+                        className="tt-ghost-btn"
+                        onClick={() => {
+                          setShowFriendModal(false);
+                          window.dispatchEvent(
+                            new CustomEvent("ibridge:start-vc", {
+                              detail: modalUser,
+                            })
+                          );
+                        }}
+                      >
+                        Video Call
+                      </button>
+                    </>
+                  ) : myRequests.includes(modalUser._id) ? (
+                    <button
+                      type="button"
+                      className="tt-pink-btn"
+                      onClick={() => {
+                        handleAcceptFriend(modalUser._id);
+                        setShowFriendModal(false);
+                      }}
+                    >
+                      Accept Request
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="tt-pink-btn"
+                      onClick={() => {
+                        handleAddFriend(modalUser._id);
+                        setShowFriendModal(false);
+                      }}
+                    >
+                      Follow
+                    </button>
+                  )}
                 </div>
-                <h3>{modalUser.name}</h3>
-                {modalUser.email && <p className="tt-modal-email">{modalUser.email}</p>}
-                {modalUser.phone && <p className="tt-modal-detail">📞 {modalUser.phone}</p>}
-                {modalUser.address && <p className="tt-modal-detail">📍 {modalUser.address}</p>}
-                {modalUser.bio && <p className="tt-modal-bio">{modalUser.bio}</p>}
-              </>
+              </div>
+            ) : (
+              <p className="tt-modal-status">Profile not found.</p>
             )}
           </div>
-        </div>
-      )}
-
-      {previewFullImg && (
-        <div className="tt-lightbox-backdrop" onClick={() => setPreviewFullImg(null)}>
-          <img
-            src={previewFullImg}
-            alt="Full preview"
-            className="tt-lightbox-img"
-            onClick={(e) => e.stopPropagation()}
-          />
         </div>
       )}
     </div>

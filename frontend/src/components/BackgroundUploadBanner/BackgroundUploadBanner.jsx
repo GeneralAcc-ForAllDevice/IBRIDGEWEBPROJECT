@@ -10,8 +10,7 @@ const BackgroundUploadBanner = ({ isMobile = false }) => {
 
   return (
     <div
-      className="bg-upload-floating-card"
-      style={{ bottom: isMobile ? "82px" : "20px" }}
+      className={`bg-upload-floating-card ${isMobile ? "is-mobile" : "is-desktop"}`}
     >
       <div className="bg-upload-header">
         <span className="bg-upload-dot" />

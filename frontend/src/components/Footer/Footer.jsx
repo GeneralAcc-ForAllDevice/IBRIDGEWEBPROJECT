@@ -1,93 +1,90 @@
-import React from "react";
+import React, { memo } from "react";
 import "./Footer.css";
-import { assets } from "../../assets/frontend_assets/assets";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
-const Footer = () => {
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+const Footer = memo(() => {
+  const navigate = useNavigate();
 
   return (
-    <div className="footer" id="footer">
-      <div className="footer-content">
-        {/* ဘယ်ဘက်အခြမ်း */}
-        <div className="footer-content-left">
-          <Link to="/" onClick={scrollToTop}>
-            <img src={assets.logo} alt="IBRIDGE Logo" />
-          </Link>
-          <p>
-            PHONEY STARK INDUSTRIES — Chip-Level Motherboard, Laptop Repair & Software Solutions.
-          </p>
-          <div className="footer-social-icons">
-            <a
-              href="https://facebook.com"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <img src={assets.facebook_icon} alt="Facebook" />
-            </a>
-            <a
-              href="https://twitter.com"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <img src={assets.twitter_icon} alt="Twitter" />
-            </a>
-            <a
-              href="https://linkedin.com"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <img src={assets.linkedin_icon} alt="LinkedIn" />
-            </a>
+    <footer className="ali-footer" id="footer">
+      <div className="ali-footer-inner">
+        <div className="ali-footer-col ali-footer-brand-col">
+          <div className="ali-footer-logo">
+            <span className="ali-footer-mark">IB</span>
+            <div>
+              <strong>IBRIDGE COMPUTER SALE &amp; SERVICE</strong>
+              <small>I-BRIDGE COMPUTER SALE &amp; SERVICE • MANDALAY</small>
+            </div>
           </div>
+          <p>
+            Computer, Laptop, Hardware Components, Software နှင့် Chip-Level
+            Motherboard &amp; Laptop Repair ဝန်ဆောင်မှုများကို ယုံကြည်စိတ်ချစွာ
+            ရယူနိုင်ပါသည်။
+          </p>
         </div>
 
-        {/* အလယ်အခြမ်း */}
-        <div className="footer-content-center">
-          <h2>PHONEY STARK INDUSTRIES</h2>
+        <div className="ali-footer-col">
+          <h4>Marketplace</h4>
           <ul>
             <li>
-              <Link to="/" onClick={scrollToTop}>
-                Home
-              </Link>
+              <Link to="/">Browse Products</Link>
             </li>
             <li>
-              <Link to="/feed" onClick={scrollToTop}>
-                Newsfeed
-              </Link>
+              <Link to="/softwares">Softwares</Link>
             </li>
             <li>
-              <Link to="/myorders" onClick={scrollToTop}>
-                My Orders
-              </Link>
+              <Link to="/service">Repair Service Center</Link>
+            </li>
+            <li>
+              <Link to="/feed">Community Feed</Link>
             </li>
           </ul>
         </div>
 
-        {/* ညာဘက်အခြမ်း */}
-        <div className="footer-content-right">
-          <h2>Get in touch</h2>
+        <div className="ali-footer-col">
+          <h4>Buyer &amp; Wallet</h4>
           <ul>
             <li>
-              <a href="tel:+959757779228">📞 09-757779228</a>
+              <Link to="/cart">Shopping Cart</Link>
             </li>
             <li>
-              <a href="mailto:contact@IBRIDGE.com">✉️ contact@PHONEYSTARKINDUSTRIES.com</a>
+              <Link to="/myorders">My Orders</Link>
             </li>
-            <li style={{ color: "#94a3b8", fontSize: "13.5px" }}>
-              📍 Mandalay, Myanmar
+            <li>
+              <Link to="/buy-coins">Buy Coins (1 Coin = 1 MMK)</Link>
+            </li>
+            <li>
+              <Link to="/transfer">Coin Transfer</Link>
+            </li>
+          </ul>
+        </div>
+
+        <div className="ali-footer-col">
+          <h4>Support &amp; Chat</h4>
+          <ul>
+            <li>
+              <button type="button" onClick={() => navigate("/chat/friends")}>
+                Live Chat &amp; Video Call
+              </button>
+            </li>
+            <li>
+              <Link to="/profile">Account &amp; Profile</Link>
+            </li>
+            <li>
+              <span>Location: Mandalay, Myanmar</span>
             </li>
           </ul>
         </div>
       </div>
-      <hr />
-      <p className="footer-copyright">
-        Copyright 2026 @ PHONEY STARK INDUSTRIES.COM - All Rights Reserved.
-      </p>
-    </div>
+
+      <div className="ali-footer-bottom">
+        <p>
+          Copyright © {new Date().getFullYear()} IBRIDGE Computer Sale &amp;
+          Service. All rights reserved.
+        </p>
+      </div>
+    </footer>
   );
-};
+});
 
 export default Footer;

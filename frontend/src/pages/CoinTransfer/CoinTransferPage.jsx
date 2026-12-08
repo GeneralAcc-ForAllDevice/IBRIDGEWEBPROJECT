@@ -3,6 +3,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import { StoreContext } from "../../context/StoreContext";
+import "./CoinTransferPage.css";
 
 const RATE_MMK_PER_COIN = 1; // 1 Coin = 1 MMK
 const QUICK_AMOUNTS = [10, 50, 100, 500];
@@ -170,274 +171,143 @@ const CoinTransferPage = () => {
   };
 
   return (
-    <div
-      style={{
-        maxWidth: "860px",
-        margin: "28px auto",
-        padding: "0 16px 60px",
-        color: "#f3f4f6",
-        fontFamily: '"Outfit", system-ui, -apple-system, sans-serif',
-        backgroundColor: "#030712",
-      }}
-    >
-      {/* Top Wallet Banner */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "12px",
-          padding: "20px",
-          borderRadius: "16px",
-          background:
-            "linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(3, 7, 18, 0.98))",
-          border: "1px solid rgba(52, 211, 153, 0.35)",
-          marginBottom: "20px",
-        }}
-      >
-        <div>
-          <h2 style={{ margin: 0, color: "#34d399" }}>
-            User-to-User Coin Transfer
-          </h2>
-          <p style={{ margin: "6px 0 0", fontSize: "13.5px", color: "#9ca3af" }}>
-            1 Coin = 1 MMK — အခြား User တစ်ဦးထံသို့ Coin ချက်ချင်း လွှဲပြောင်းနိုင်ပါသည်။
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-          <div
-            style={{
-              padding: "10px 14px",
-              borderRadius: "10px",
-              background: "rgba(251, 191, 36, 0.14)",
-              border: "1px solid rgba(251, 191, 36, 0.4)",
-              fontFamily: '"JetBrains Mono", monospace',
-              fontWeight: 800,
-              color: "#fef3c7",
-            }}
-          >
-            MMK {currentBalanceMMK.toLocaleString()} • {numericCoins.toLocaleString()} Coins
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate("/buy-coins")}
-            style={{
-              padding: "10px 14px",
-              borderRadius: "10px",
-              border: "1px solid rgba(251, 191, 36, 0.45)",
-              background: "rgba(251, 191, 36, 0.12)",
-              color: "#fbbf24",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-          >
-            + Buy Coins (KPay)
-          </button>
-        </div>
-      </div>
-
-      {/* Transfer Form */}
-      <form
-        onSubmit={handleTransfer}
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "14px",
-          padding: "20px",
-          borderRadius: "16px",
-          background: "rgba(15, 23, 42, 0.92)",
-          border: "1px solid rgba(255,255,255,0.12)",
-          marginBottom: "24px",
-        }}
-      >
-        <h3 style={{ margin: 0 }}>လွှဲပြောင်းမည့် အချက်အလက်များ</h3>
-
-        {recipients.length > 0 && (
+    <div className="ct-page">
+      <div className="ct-container">
+        {/* Top Wallet Banner */}
+        <div className="ct-wallet-banner">
           <div>
-            <label style={{ display: "block", fontSize: "13px", color: "#9ca3af", marginBottom: "6px" }}>
-              Registered User ထဲမှ ရွေးချယ်ရန် (Optional)
-            </label>
-            <select
-              value={selectedRecipientId}
-              onChange={handleSelectRecipient}
-              style={{
-                width: "100%",
-                padding: "10px 12px",
-                borderRadius: "10px",
-                border: "1px solid rgba(255,255,255,0.18)",
-                background: "#030712",
-                color: "#fef3c7",
-              }}
+            <h2>User-to-User Coin Transfer</h2>
+            <p>
+              1 Coin = 1 MMK — အခြား User တစ်ဦးထံသို့ Coin ချက်ချင်း လွှဲပြောင်းနိုင်ပါသည်။
+            </p>
+          </div>
+
+          <div className="ct-wallet-actions">
+            <div className="ct-balance-pill">
+              MMK {currentBalanceMMK.toLocaleString()} • {numericCoins.toLocaleString()} Coins
+            </div>
+            <button
+              type="button"
+              className="ct-buy-btn"
+              onClick={() => navigate("/buy-coins")}
             >
-              <option value="">-- User ရွေးချယ်ပါ သို့မဟုတ် အောက်တွင် Email / ID ထည့်ပါ --</option>
-              {recipients.map((r) => (
-                <option key={r._id} value={r._id}>
-                  {r.name || "User"} ({r.email})
-                </option>
-              ))}
-            </select>
+              + Buy Coins (KPay)
+            </button>
           </div>
-        )}
-
-        <div>
-          <label style={{ display: "block", fontSize: "13px", color: "#9ca3af", marginBottom: "6px" }}>
-            လက်ခံမည့် User ၏ Email သို့မဟုတ် User ID
-          </label>
-          <input
-            type="text"
-            placeholder="ဥပမာ - user@example.com သို့မဟုတ် 65f..."
-            value={recipientIdentifier}
-            onChange={(e) => {
-              setRecipientIdentifier(e.target.value);
-              setSelectedRecipientId("");
-            }}
-            required
-            style={{
-              width: "100%",
-              padding: "10px 12px",
-              borderRadius: "10px",
-              border: "1px solid rgba(255,255,255,0.18)",
-              background: "#030712",
-              color: "#fef3c7",
-              boxSizing: "border-box",
-            }}
-          />
         </div>
 
-        <div>
-          <label style={{ display: "block", fontSize: "13px", color: "#9ca3af", marginBottom: "6px" }}>
-            Coin ပမာဏ (1 Coin = 1 MMK)
-          </label>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "8px" }}>
-            {QUICK_AMOUNTS.map((amt) => (
-              <button
-                key={amt}
-                type="button"
-                onClick={() => setAmount(String(amt))}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: "8px",
-                  border:
-                    transferCoins === amt
-                      ? "1px solid #34d399"
-                      : "1px solid rgba(255,255,255,0.15)",
-                  background:
-                    transferCoins === amt
-                      ? "rgba(52, 211, 153, 0.18)"
-                      : "rgba(3, 7, 18, 0.7)",
-                  color: transferCoins === amt ? "#34d399" : "#e5e7eb",
-                  fontFamily: '"JetBrains Mono", monospace',
-                  fontSize: "12.5px",
-                  cursor: "pointer",
-                }}
+        {/* Transfer Form */}
+        <form onSubmit={handleTransfer} className="ct-form-card">
+          <h3>လွှဲပြောင်းမည့် အချက်အလက်များ</h3>
+
+          {recipients.length > 0 && (
+            <div className="ct-field">
+              <label>Registered User ထဲမှ ရွေးချယ်ရန် (Optional)</label>
+              <select
+                value={selectedRecipientId}
+                onChange={handleSelectRecipient}
+                className="ct-input"
               >
-                {amt} Coins (MMK {amt})
-              </button>
-            ))}
+                <option value="">
+                  -- User ရွေးချယ်ပါ သို့မဟုတ် အောက်တွင် Email / ID ထည့်ပါ --
+                </option>
+                {recipients.map((r) => (
+                  <option key={r._id} value={r._id}>
+                    {r.name || "User"} ({r.email})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="ct-field">
+            <label>လက်ခံမည့် User ၏ Email သို့မဟုတ် User ID</label>
+            <input
+              type="text"
+              placeholder="ဥပမာ - user@example.com သို့မဟုတ် 65f..."
+              value={recipientIdentifier}
+              onChange={(e) => {
+                setRecipientIdentifier(e.target.value);
+                setSelectedRecipientId("");
+              }}
+              required
+              className="ct-input"
+            />
           </div>
 
-          <input
-            type="number"
-            min="1"
-            max={numericCoins > 0 ? numericCoins : undefined}
-            step="1"
-            placeholder="Coin ပမာဏ ထည့်ပါ"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-            style={{
-              width: "100%",
-              padding: "10px 12px",
-              borderRadius: "10px",
-              border: "1px solid rgba(255,255,255,0.18)",
-              background: "#030712",
-              color: "#fef3c7",
-              boxSizing: "border-box",
-            }}
-          />
-        </div>
-
-        <input
-          type="text"
-          placeholder="မှတ်ချက် (Optional)"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          style={{
-            padding: "10px 12px",
-            borderRadius: "10px",
-            border: "1px solid rgba(255,255,255,0.18)",
-            background: "#030712",
-            color: "#fef3c7",
-          }}
-        />
-
-        <button
-          type="submit"
-          disabled={sending || transferCoins < 1 || transferCoins > numericCoins}
-          style={{
-            padding: "12px",
-            borderRadius: "10px",
-            border: "none",
-            background: "linear-gradient(135deg, #34d399, #10b981)",
-            color: "#030712",
-            fontFamily: '"JetBrains Mono", monospace',
-            fontWeight: 800,
-            cursor: "pointer",
-          }}
-        >
-          {sending
-            ? "လွှဲနေပါသည်..."
-            : `⇄ Transfer MMK ${transferMMK.toLocaleString()} (${transferCoins.toLocaleString()} Coins)`}
-        </button>
-      </form>
-
-      {/* Recent Coin History */}
-      <div
-        style={{
-          padding: "20px",
-          borderRadius: "16px",
-          background: "rgba(15, 23, 42, 0.92)",
-          border: "1px solid rgba(255,255,255,0.12)",
-        }}
-      >
-        <h3 style={{ marginTop: 0 }}>Recent Coin Activity ({coinLogs.length})</h3>
-        {coinLogs.length === 0 ? (
-          <p style={{ color: "#9ca3af", margin: 0 }}>Coin မှတ်တမ်း မရှိသေးပါ။</p>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            {coinLogs.slice(0, 15).map((log, i) => {
-              const delta = Number(log.amount || 0);
-              const isPositive = delta >= 0;
-              return (
-                <div
-                  key={log._id || i}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: "8px",
-                    padding: "10px 12px",
-                    borderRadius: "10px",
-                    background: "rgba(3, 7, 18, 0.72)",
-                  }}
+          <div className="ct-field">
+            <label>Coin ပမာဏ (1 Coin = 1 MMK)</label>
+            <div className="ct-quick-row">
+              {QUICK_AMOUNTS.map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  onClick={() => setAmount(String(amt))}
+                  className={`ct-quick-btn ${transferCoins === amt ? "active" : ""}`}
                 >
-                  <span style={{ fontSize: "13.5px" }}>{log.reason || "Coin Transaction"}</span>
-                  <strong
-                    style={{
-                      fontFamily: '"JetBrains Mono", monospace',
-                      color: isPositive ? "#34d399" : "#f87171",
-                    }}
-                  >
-                    {isPositive ? "+" : ""}
-                    {delta.toLocaleString()} Coins (MMK {Math.abs(delta * RATE_MMK_PER_COIN).toLocaleString()})
-                  </strong>
-                </div>
-              );
-            })}
+                  {amt} Coins (MMK {amt})
+                </button>
+              ))}
+            </div>
+
+            <input
+              type="number"
+              min="1"
+              max={numericCoins > 0 ? numericCoins : undefined}
+              step="1"
+              placeholder="Coin ပမာဏ ထည့်ပါ"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              required
+              className="ct-input"
+            />
           </div>
-        )}
+
+          <div className="ct-field">
+            <input
+              type="text"
+              placeholder="မှတ်ချက် (Optional)"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              className="ct-input"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={sending || transferCoins < 1 || transferCoins > numericCoins}
+            className="ct-submit-btn"
+          >
+            {sending
+              ? "လွှဲနေပါသည်..."
+              : `⇄ Transfer MMK ${transferMMK.toLocaleString()} (${transferCoins.toLocaleString()} Coins)`}
+          </button>
+        </form>
+
+        {/* Recent Coin History */}
+        <div className="ct-history-card">
+          <h3>Recent Coin Activity ({coinLogs.length})</h3>
+          {coinLogs.length === 0 ? (
+            <p className="ct-empty-text">Coin မှတ်တမ်း မရှိသေးပါ။</p>
+          ) : (
+            <div className="ct-logs-list">
+              {coinLogs.slice(0, 15).map((log, i) => {
+                const delta = Number(log.amount || 0);
+                const isPositive = delta >= 0;
+                return (
+                  <div key={log._id || i} className="ct-log-row">
+                    <span>{log.reason || "Coin Transaction"}</span>
+                    <strong className={isPositive ? "positive" : "negative"}>
+                      {isPositive ? "+" : ""}
+                      {delta.toLocaleString()} Coins (MMK{" "}
+                      {Math.abs(delta * RATE_MMK_PER_COIN).toLocaleString()})
+                    </strong>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

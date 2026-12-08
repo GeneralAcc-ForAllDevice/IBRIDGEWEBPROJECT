@@ -1,24 +1,39 @@
-import React, { useContext, useState, useMemo, useEffect } from "react";
+import React, { useContext, useState, useMemo, useEffect, useRef } from "react";
 import "./FoodDisplay.css";
 import { StoreContext } from "../../context/StoreContext";
 import FoodItem from "../FoodItem/FoodItem";
 
-const FoodDisplay = ({ category }) => {
-  const { food_list, searchTerm, setSearchTerm } = useContext(StoreContext);
-  const [visibleCount, setVisibleCount] = useState(12);
+const BATCH_SIZE = 12;
+
+const toTimestamp = (item) => {
+  const raw = item?.createdAt || item?.updatedAt;
+  if (!raw) return null;
+  const ts = new Date(raw).getTime();
+  return Number.isFinite(ts) ? ts : null;
+};
+
+const FoodDisplay = ({ category = "All", setCategory }) => {
+  const { food_list, fetchFoodList, searchTerm, setSearchTerm } =
+    useContext(StoreContext) || {};
+  const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [sortBy, setSortBy] = useState("newest");
+  const [isSyncing, setIsSyncing] = useState(false);
+  const sentinelRef = useRef(null);
 
   useEffect(() => {
-    setVisibleCount(12);
+    setVisibleCount(BATCH_SIZE);
   }, [category, showSavedOnly, sortBy, searchTerm]);
 
-  // Search Term + Category + Saved Wishlist + Sort စစ်ထုတ်ခြင်း
+  useEffect(() => {
+    if (typeof fetchFoodList !== "function") return;
+    fetchFoodList();
+  }, [fetchFoodList]);
+
   const filteredItems = useMemo(() => {
     if (!Array.isArray(food_list)) return [];
     let list = [...food_list];
 
-    // 1. Search Box စာသားဖြင့် စစ်ထုတ်ခြင်း
     if (searchTerm && searchTerm.trim() !== "") {
       const keyword = searchTerm.toLowerCase().trim();
       list = list.filter(
@@ -30,16 +45,27 @@ const FoodDisplay = ({ category }) => {
       );
     }
 
-    // 2. Saved Wishlist သို့မဟုတ် Category ဖြင့် စစ်ထုတ်ခြင်း
     if (showSavedOnly) {
-      const savedIds = JSON.parse(localStorage.getItem("ibridge_wishlist") || "[]");
+      const savedIds = JSON.parse(
+        localStorage.getItem("ibridge_wishlist") || "[]"
+      );
       list = list.filter((item) => savedIds.includes(item._id));
-    } else if (category !== "All") {
-      list = list.filter((item) => item.category === category);
+    } else if (category && category !== "All") {
+      list = list.filter(
+        (item) =>
+          String(item.category || "").toUpperCase() ===
+          String(category).toUpperCase()
+      );
     }
 
-    // 3. ဈေးနှုန်း အစဉ်လိုက် စီခြင်း
-    if (sortBy === "price_low") {
+    if (sortBy === "newest") {
+      const hasExplicitTimestamps = list.some(
+        (item) => toTimestamp(item) !== null
+      );
+      if (hasExplicitTimestamps) {
+        list.sort((a, b) => (toTimestamp(b) || 0) - (toTimestamp(a) || 0));
+      }
+    } else if (sortBy === "price_low") {
       list.sort((a, b) => Number(a.price) - Number(b.price));
     } else if (sortBy === "price_high") {
       list.sort((a, b) => Number(b.price) - Number(a.price));
@@ -48,115 +74,165 @@ const FoodDisplay = ({ category }) => {
     return list;
   }, [food_list, category, showSavedOnly, sortBy, searchTerm]);
 
-  const isSearching = searchTerm && searchTerm.trim() !== "";
-  const displayedItems = isSearching ? filteredItems : filteredItems.slice(0, visibleCount);
+  const isSearching = Boolean(searchTerm && searchTerm.trim() !== "");
+  const displayedItems = isSearching
+    ? filteredItems
+    : filteredItems.slice(0, visibleCount);
+  const hasMore = !isSearching && visibleCount < filteredItems.length;
+
+  useEffect(() => {
+    if (!hasMore) return;
+    const target = sentinelRef.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const firstEntry = entries[0];
+        if (firstEntry?.isIntersecting) {
+          setVisibleCount((prev) =>
+            Math.min(prev + BATCH_SIZE, filteredItems.length)
+          );
+        }
+      },
+      {
+        root: null,
+        rootMargin: "220px 0px",
+        threshold: 0.01,
+      }
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore, filteredItems.length]);
+
+  const handleManualSync = async () => {
+    if (typeof fetchFoodList !== "function") return;
+    setIsSyncing(true);
+    try {
+      await fetchFoodList();
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   return (
-    <div className="food-display" id="food-display">
-      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px", marginBottom: "18px" }}>
-        <h2 style={{ margin: 0 }}>Laptop,Computer second And Accessories</h2>
+    <section className="ali-display-wrap" id="food-display">
+      <div className="ali-display-panel">
+        <div className="ali-display-header">
+          <div>
+            <span className="ali-display-eyebrow">
+              READY-TO-SHIP &amp; WHOLESALE LISTINGS
+            </span>
+            <h2>
+              {category && category !== "All"
+                ? `${category} — Verified Products`
+                : "Laptops, Computers, Parts & Accessories"}
+            </h2>
+          </div>
 
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-          <button
-            type="button"
-            onClick={() => setShowSavedOnly((prev) => !prev)}
-            style={{
-              padding: "7px 13px",
-              borderRadius: "10px",
-              border: showSavedOnly ? "1px solid #f43f5e" : "1px solid rgba(56, 189, 248, 0.35)",
-              background: showSavedOnly ? "rgba(244, 63, 94, 0.2)" : "#0f172a",
-              color: showSavedOnly ? "#fb7185" : "#cbd5e1",
-              fontSize: "12px",
-              fontWeight: "700",
-              cursor: "pointer",
-            }}
-          >
-            {showSavedOnly ? "❤️ Showing Saved" : "🤍 Saved Items"}
-          </button>
+          <div className="ali-display-controls">
+            {category &&
+              category !== "All" &&
+              typeof setCategory === "function" && (
+                <button
+                  type="button"
+                  onClick={() => setCategory("All")}
+                  className="ali-display-clear-btn"
+                >
+                  Category: {category} ✕
+                </button>
+              )}
 
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            style={{
-              padding: "7px 12px",
-              borderRadius: "10px",
-              border: "1px solid rgba(56, 189, 248, 0.35)",
-              background: "#0f172a",
-              color: "#38bdf8",
-              fontSize: "12px",
-              fontWeight: "700",
-              outline: "none",
-              cursor: "pointer",
-            }}
-          >
-            <option value="newest">နောက်ဆုံးတင်ထားသော</option>
-            <option value="price_low">ဈေးအနည်းဆုံး ➔ အများဆုံး</option>
-            <option value="price_high">ဈေးအများဆုံး ➔ အနည်းဆုံး</option>
-          </select>
+            <span className="ali-count-pill">
+              {filteredItems.length}{" "}
+              {filteredItems.length === 1 ? "item" : "items"} available
+            </span>
+
+            <button
+              type="button"
+              onClick={handleManualSync}
+              disabled={isSyncing}
+              className="food-sync-btn"
+            >
+              {isSyncing ? "Refreshing..." : "↻ Refresh Items"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowSavedOnly((prev) => !prev)}
+              className={`ali-display-saved-btn ${showSavedOnly ? "active" : ""}`}
+            >
+              {showSavedOnly ? "♥ Saved Only" : "♡ Saved Items"}
+            </button>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="ali-display-sort"
+            >
+              <option value="newest">Sort: Latest Arrivals</option>
+              <option value="price_low">Price: Low to High</option>
+              <option value="price_high">Price: High to Low</option>
+            </select>
+          </div>
         </div>
+
+        {isSearching && (
+          <div className="ali-display-search-banner">
+            <span>
+              Search results for &ldquo;{searchTerm}&rdquo; ({filteredItems.length}{" "}
+              matches)
+            </span>
+            <button
+              type="button"
+              onClick={() => setSearchTerm("")}
+              className="ali-display-clear-btn"
+            >
+              ✕ Clear Search
+            </button>
+          </div>
+        )}
+
+        {displayedItems.length === 0 ? (
+          <div className="ali-display-empty">
+            {isSearching
+              ? `No matching products found for "${searchTerm}".`
+              : showSavedOnly
+                ? "No saved products in your shortlist yet."
+                : "No products available in this category yet."}
+          </div>
+        ) : (
+          <div className="food-display-list">
+            {displayedItems.map((item) => (
+              <FoodItem
+                key={item._id}
+                id={item._id}
+                name={item.name}
+                description={item.description}
+                price={item.price}
+                image={item.image}
+                sellerName={item.sellerName}
+              />
+            ))}
+          </div>
+        )}
+
+        {hasMore ? (
+          <div ref={sentinelRef} className="auto-load-sentinel">
+            <span>
+              Scroll down for more products ({filteredItems.length - visibleCount}{" "}
+              more)...
+            </span>
+          </div>
+        ) : (
+          filteredItems.length > 0 && (
+            <div className="auto-load-end">
+              <span>Showing all {filteredItems.length} products</span>
+            </div>
+          )
+        )}
       </div>
-
-      {/* Search ရလဒ် အရေအတွက် ပြသခြင်း */}
-      {isSearching && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "rgba(56, 189, 248, 0.1)", border: "1px solid rgba(56, 189, 248, 0.3)", padding: "10px 14px", borderRadius: "10px", marginBottom: "16px" }}>
-          <span style={{ fontSize: "13.5px", color: "#38bdf8", fontWeight: "600" }}>
-            🔍 "{searchTerm}" နှင့် ကိုက်ညီသော ပစ္စည်း ({filteredItems.length}) ခု တွေ့ရှိပါသည်
-          </span>
-          <button
-            type="button"
-            onClick={() => setSearchTerm("")}
-            style={{ background: "none", border: "none", color: "#f43f5e", fontWeight: "700", fontSize: "12px", cursor: "pointer" }}
-          >
-            ✕ Clear Search
-          </button>
-        </div>
-      )}
-
-      {displayedItems.length === 0 ? (
-        <p style={{ textAlign: "center", color: "#64748b", padding: "30px" }}>
-          {isSearching
-            ? `"${searchTerm}" နှင့် ကိုက်ညီသော ပစ္စည်း မတွေ့ပါ။`
-            : showSavedOnly
-            ? "Saved လုပ်ထားသော ပစ္စည်း မရှိသေးပါ။"
-            : "ပစ္စည်း မရှိသေးပါ။"}
-        </p>
-      ) : (
-        <div className="food-display-list">
-          {displayedItems.map((item) => (
-            <FoodItem
-              key={item._id}
-              id={item._id}
-              name={item.name}
-              description={item.description}
-              price={item.price}
-              image={item.image}
-              sellerName={item.sellerName}
-            />
-          ))}
-        </div>
-      )}
-
-      {!isSearching && visibleCount < filteredItems.length && (
-        <div style={{ textAlign: "center", marginTop: "26px" }}>
-          <button
-            type="button"
-            onClick={() => setVisibleCount((prev) => prev + 12)}
-            style={{
-              padding: "10px 24px",
-              borderRadius: "12px",
-              border: "1px solid #38bdf8",
-              background: "#0f172a",
-              color: "#38bdf8",
-              fontWeight: "800",
-              fontSize: "13px",
-              cursor: "pointer",
-            }}
-          >
-            ပစ္စည်းများ ထပ်ကြည့်ရန် ({filteredItems.length - visibleCount} ခု ကျန်သေးသည်) ↓
-          </button>
-        </div>
-      )}
-    </div>
+    </section>
   );
 };
 

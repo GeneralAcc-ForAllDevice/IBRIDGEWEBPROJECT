@@ -28,8 +28,9 @@ const PAYMENT_CHANNELS = {
     phonePlaceholder: "လွှဲလိုက်သော KPay ဖုန်းနံပါတ် (ဥပမာ - 09xxxxxxxxx)",
     txPlaceholder: "KPay Transaction ID / နောက်ဆုံး ဂဏန်းများ",
     screenshotLabel: "KPay Screenshot (Optional)",
-    accent: "#38bdf8",
-    bg: "rgba(56, 189, 248, 0.16)",
+    accent: "#0284c7",
+    bg: "#f0f9ff",
+    border: "#bae6fd",
   },
   wave: {
     id: "wave",
@@ -40,9 +41,41 @@ const PAYMENT_CHANNELS = {
     phonePlaceholder: "လွှဲလိုက်သော Wave ဖုန်းနံပါတ် (ဥပမာ - 09xxxxxxxxx)",
     txPlaceholder: "Wave Transaction ID / နောက်ဆုံး ဂဏန်းများ",
     screenshotLabel: "Wave Screenshot (Optional)",
-    accent: "#fbbf24",
-    bg: "rgba(251, 191, 36, 0.16)",
+    accent: "#d97706",
+    bg: "#fffbeb",
+    border: "#fde68a",
   },
+};
+
+const cardStyle = {
+  padding: "20px",
+  borderRadius: "14px",
+  background: "#ffffff",
+  border: "1px solid #e5e7eb",
+  marginBottom: "18px",
+  boxShadow: "0 2px 8px rgba(17, 24, 39, 0.03)",
+};
+
+const inputStyle = {
+  padding: "10px 12px",
+  borderRadius: "10px",
+  border: "1px solid #d1d5db",
+  background: "#f9fafb",
+  color: "#111827",
+  fontSize: "13.5px",
+  outline: "none",
+  boxSizing: "border-box",
+};
+
+const copyBtnStyle = {
+  padding: "6px 12px",
+  borderRadius: "8px",
+  border: "1px solid #d1d5db",
+  background: "#ffffff",
+  color: "#111827",
+  fontSize: "12px",
+  fontWeight: 700,
+  cursor: "pointer",
 };
 
 const extractTopupList = (payload) => {
@@ -102,7 +135,9 @@ const BuyCoinsKPay = () => {
 
   const buildEndpoint = useCallback(
     (path) => {
-      const cleanedUrl = String(url || "").trim().replace(/\/+$/, "");
+      const cleanedUrl = String(url || "")
+        .trim()
+        .replace(/\/+$/, "");
       if (cleanedUrl) return `${cleanedUrl}${path}`;
       return path;
     },
@@ -291,12 +326,13 @@ const BuyCoinsKPay = () => {
     <div
       style={{
         maxWidth: "880px",
-        margin: "28px auto",
-        padding: "0 16px 60px",
-        color: "#f3f4f6",
-        fontFamily: '"Outfit", system-ui, -apple-system, sans-serif',
+        margin: "24px auto",
+        padding: "0 16px 84px",
+        color: "#111827",
+        boxSizing: "border-box",
       }}
     >
+      {/* Header Banner */}
       <div
         style={{
           display: "flex",
@@ -305,18 +341,18 @@ const BuyCoinsKPay = () => {
           flexWrap: "wrap",
           gap: "12px",
           padding: "20px",
-          borderRadius: "16px",
-          background:
-            "linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(3, 7, 18, 0.98))",
-          border: "1px solid rgba(251, 191, 36, 0.4)",
-          marginBottom: "20px",
+          borderRadius: "14px",
+          background: "#ffffff",
+          border: "1px solid #e5e7eb",
+          marginBottom: "18px",
+          boxShadow: "0 2px 10px rgba(17, 24, 39, 0.04)",
         }}
       >
         <div>
-          <h2 style={{ margin: 0, color: "#fbbf24" }}>
-            Buy Coins via KPay or Wave & Contact Admin
+          <h2 style={{ margin: 0, color: "#111827", fontWeight: 800 }}>
+            Buy Coins via KPay or Wave &amp; Contact Admin
           </h2>
-          <p style={{ margin: "6px 0 0", fontSize: "13.5px", color: "#9ca3af" }}>
+          <p style={{ margin: "6px 0 0", fontSize: "13.5px", color: "#6b7280" }}>
             1 Coin = 1 MMK — KPay သို့မဟုတ် Wave ဖြင့် ငွေလွှဲပြီး Request
             တင်နိုင်ပါသည်။ Status များ အလိုအလျောက် ပေါ်လာပါမည်။
           </p>
@@ -334,11 +370,11 @@ const BuyCoinsKPay = () => {
             style={{
               padding: "10px 14px",
               borderRadius: "10px",
-              background: "rgba(251, 191, 36, 0.14)",
-              border: "1px solid rgba(251, 191, 36, 0.4)",
-              fontFamily: '"JetBrains Mono", monospace',
+              background: "#fff4ec",
+              border: "1px solid #ffd5b8",
               fontWeight: 800,
-              color: "#fef3c7",
+              color: "#ea580c",
+              fontSize: "13px",
             }}
           >
             MMK {currentBalanceMMK.toLocaleString()} •{" "}
@@ -350,9 +386,10 @@ const BuyCoinsKPay = () => {
             style={{
               padding: "10px 14px",
               borderRadius: "10px",
-              border: "1px solid rgba(255,255,255,0.2)",
-              background: "rgba(255,255,255,0.06)",
-              color: "#f3f4f6",
+              border: "1px solid #d1d5db",
+              background: "#f9fafb",
+              color: "#111827",
+              fontWeight: 700,
               cursor: "pointer",
             }}
           >
@@ -362,16 +399,8 @@ const BuyCoinsKPay = () => {
       </div>
 
       {/* Step 0: Choose KPay or Wave */}
-      <div
-        style={{
-          padding: "20px",
-          borderRadius: "16px",
-          background: "#0f172a",
-          border: "1px solid rgba(255,255,255,0.12)",
-          marginBottom: "20px",
-        }}
-      >
-        <h3 style={{ marginTop: 0 }}>
+      <div style={cardStyle}>
+        <h3 style={{ marginTop: 0, fontSize: "16px", fontWeight: 800 }}>
           0. ငွေလွှဲမည့် Wallet ရွေးချယ်ပါ (KPay or Wave)
         </h3>
         <div
@@ -393,16 +422,15 @@ const BuyCoinsKPay = () => {
                   borderRadius: "12px",
                   border: selected
                     ? `2px solid ${ch.accent}`
-                    : "1px solid rgba(255,255,255,0.14)",
-                  background: selected ? ch.bg : "#030712",
-                  color: "#f9fafb",
+                    : "1px solid #e5e7eb",
+                  background: selected ? ch.bg : "#f9fafb",
+                  color: "#111827",
                   cursor: "pointer",
                   textAlign: "left",
                 }}
               >
                 <div
                   style={{
-                    fontFamily: '"JetBrains Mono", monospace',
                     fontSize: "15px",
                     fontWeight: 800,
                     color: ch.accent,
@@ -412,9 +440,10 @@ const BuyCoinsKPay = () => {
                 </div>
                 <div
                   style={{
-                    fontSize: "12px",
-                    color: "#9ca3af",
+                    fontSize: "12.5px",
+                    color: "#4b5563",
                     marginTop: "4px",
+                    fontWeight: 600,
                   }}
                 >
                   {ch.phone}
@@ -426,16 +455,8 @@ const BuyCoinsKPay = () => {
       </div>
 
       {/* Step 1: Select Coin Amount */}
-      <div
-        style={{
-          padding: "20px",
-          borderRadius: "16px",
-          background: "#0f172a",
-          border: "1px solid rgba(255,255,255,0.12)",
-          marginBottom: "20px",
-        }}
-      >
-        <h3 style={{ marginTop: 0 }}>
+      <div style={cardStyle}>
+        <h3 style={{ marginTop: 0, fontSize: "16px", fontWeight: 800 }}>
           1. ပမာဏ ရွေးချယ်ပါ (1 Coin = {RATE_MMK_PER_COIN} MMK)
         </h3>
 
@@ -461,37 +482,38 @@ const BuyCoinsKPay = () => {
                   padding: "14px 12px",
                   borderRadius: "12px",
                   border: isSelected
-                    ? "2px solid #fbbf24"
-                    : "1px solid rgba(255,255,255,0.14)",
-                  background: isSelected
-                    ? "rgba(251, 191, 36, 0.16)"
-                    : "#030712",
-                  color: "#fef3c7",
+                    ? "2px solid #ff6a00"
+                    : "1px solid #e5e7eb",
+                  background: isSelected ? "#fff4ec" : "#f9fafb",
+                  color: "#111827",
                   cursor: "pointer",
                   textAlign: "left",
                 }}
               >
                 <div
-                  style={{ fontSize: "11px", color: "#fbbf24", fontWeight: 700 }}
+                  style={{
+                    fontSize: "11px",
+                    color: "#ff6a00",
+                    fontWeight: 800,
+                  }}
                 >
                   {pkg.label}
                 </div>
                 <div
                   style={{
-                    fontFamily: '"JetBrains Mono", monospace',
                     fontSize: "18px",
                     fontWeight: 800,
                     marginTop: "4px",
-                    color: "#fbbf24",
+                    color: "#111827",
                   }}
                 >
                   MMK {pkg.mmk.toLocaleString()}
                 </div>
                 <div
                   style={{
-                    fontFamily: '"JetBrains Mono", monospace',
                     fontSize: "12.5px",
-                    color: "#34d399",
+                    color: "#15803d",
+                    fontWeight: 700,
                     marginTop: "4px",
                   }}
                 >
@@ -508,12 +530,15 @@ const BuyCoinsKPay = () => {
             alignItems: "center",
             gap: "8px",
             fontSize: "13.5px",
+            fontWeight: 600,
+            color: "#374151",
           }}
         >
           <input
             type="checkbox"
             checked={useCustom}
             onChange={(e) => setUseCustom(e.target.checked)}
+            style={{ accentColor: "#ff6a00" }}
           />
           <span>Custom ပမာဏ ထည့်မည် (1 Coin = 1 MMK)</span>
         </label>
@@ -527,14 +552,9 @@ const BuyCoinsKPay = () => {
             value={customCoins}
             onChange={(e) => setCustomCoins(e.target.value)}
             style={{
+              ...inputStyle,
               marginTop: "10px",
               width: "100%",
-              padding: "10px 12px",
-              borderRadius: "10px",
-              border: "1px solid rgba(251, 191, 36, 0.4)",
-              background: "#030712",
-              color: "#fef3c7",
-              boxSizing: "border-box",
             }}
           />
         )}
@@ -544,8 +564,8 @@ const BuyCoinsKPay = () => {
             marginTop: "14px",
             padding: "12px 14px",
             borderRadius: "10px",
-            background: "rgba(52, 211, 153, 0.1)",
-            border: "1px solid rgba(52, 211, 153, 0.3)",
+            background: "#f0fdf4",
+            border: "1px solid #bbf7d0",
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
@@ -553,12 +573,13 @@ const BuyCoinsKPay = () => {
             gap: "8px",
           }}
         >
-          <span>လွှဲရမည့် {activeChannel.shortLabel} ငွေပမာဏ:</span>
+          <span style={{ color: "#166534", fontWeight: 600 }}>
+            လွှဲရမည့် {activeChannel.shortLabel} ငွေပမာဏ:
+          </span>
           <strong
             style={{
-              fontFamily: '"JetBrains Mono", monospace',
-              fontSize: "18px",
-              color: "#34d399",
+              fontSize: "17px",
+              color: "#15803d",
             }}
           >
             MMK {totalMMK.toLocaleString()} ({activeCoins.toLocaleString()} Coins)
@@ -567,17 +588,9 @@ const BuyCoinsKPay = () => {
       </div>
 
       {/* Step 2: Account Details */}
-      <div
-        style={{
-          padding: "20px",
-          borderRadius: "16px",
-          background: "#0f172a",
-          border: "1px solid rgba(255,255,255,0.12)",
-          marginBottom: "20px",
-        }}
-      >
-        <h3 style={{ marginTop: 0 }}>
-          2. {activeChannel.label} ငွေလွှဲရန် အချက်အလက် & Admin ဆက်သွယ်ရန်
+      <div style={cardStyle}>
+        <h3 style={{ marginTop: 0, fontSize: "16px", fontWeight: 800 }}>
+          2. {activeChannel.label} ငွေလွှဲရန် အချက်အလက် &amp; Admin ဆက်သွယ်ရန်
         </h3>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -588,11 +601,12 @@ const BuyCoinsKPay = () => {
               alignItems: "center",
               padding: "10px 12px",
               borderRadius: "10px",
-              background: "#030712",
+              background: "#f9fafb",
+              border: "1px solid #e5e7eb",
             }}
           >
             <div>
-              <div style={{ fontSize: "12px", color: "#9ca3af" }}>
+              <div style={{ fontSize: "12px", color: "#6b7280" }}>
                 {activeChannel.shortLabel} Account Name
               </div>
               <strong>{activeChannel.accountName}</strong>
@@ -602,11 +616,7 @@ const BuyCoinsKPay = () => {
               onClick={() =>
                 handleCopy(activeChannel.accountName, "Account Name")
               }
-              style={{
-                padding: "6px 10px",
-                borderRadius: "8px",
-                cursor: "pointer",
-              }}
+              style={copyBtnStyle}
             >
               Copy
             </button>
@@ -619,16 +629,15 @@ const BuyCoinsKPay = () => {
               alignItems: "center",
               padding: "10px 12px",
               borderRadius: "10px",
-              background: "#030712",
+              background: "#f9fafb",
+              border: "1px solid #e5e7eb",
             }}
           >
             <div>
-              <div style={{ fontSize: "12px", color: "#9ca3af" }}>
+              <div style={{ fontSize: "12px", color: "#6b7280" }}>
                 {activeChannel.shortLabel} Phone Number
               </div>
-              <strong style={{ fontFamily: '"JetBrains Mono", monospace' }}>
-                {activeChannel.phone}
-              </strong>
+              <strong>{activeChannel.phone}</strong>
             </div>
             <button
               type="button"
@@ -638,11 +647,7 @@ const BuyCoinsKPay = () => {
                   `${activeChannel.shortLabel} Phone`
                 )
               }
-              style={{
-                padding: "6px 10px",
-                borderRadius: "8px",
-                cursor: "pointer",
-              }}
+              style={copyBtnStyle}
             >
               Copy
             </button>
@@ -655,26 +660,20 @@ const BuyCoinsKPay = () => {
               alignItems: "center",
               padding: "10px 12px",
               borderRadius: "10px",
-              background: "rgba(251, 191, 36, 0.08)",
-              border: "1px dashed rgba(251, 191, 36, 0.45)",
+              background: "#fff4ec",
+              border: "1px dashed #ff6a00",
             }}
           >
             <div>
-              <div style={{ fontSize: "12px", color: "#fbbf24" }}>
+              <div style={{ fontSize: "12px", color: "#c2410c", fontWeight: 700 }}>
                 Transfer Note / Reference Code
               </div>
-              <strong style={{ fontFamily: '"JetBrains Mono", monospace' }}>
-                {referenceCode}
-              </strong>
+              <strong style={{ color: "#111827" }}>{referenceCode}</strong>
             </div>
             <button
               type="button"
               onClick={() => handleCopy(referenceCode, "Reference Code")}
-              style={{
-                padding: "6px 10px",
-                borderRadius: "8px",
-                cursor: "pointer",
-              }}
+              style={copyBtnStyle}
             >
               Copy
             </button>
@@ -695,9 +694,9 @@ const BuyCoinsKPay = () => {
             style={{
               padding: "10px 16px",
               borderRadius: "10px",
-              border: "1px solid #34d399",
-              background: "rgba(52, 211, 153, 0.16)",
-              color: "#34d399",
+              border: "1px solid #bbf7d0",
+              background: "#f0fdf4",
+              color: "#15803d",
               fontWeight: 700,
               cursor: "pointer",
             }}
@@ -711,9 +710,9 @@ const BuyCoinsKPay = () => {
               alignItems: "center",
               padding: "10px 16px",
               borderRadius: "10px",
-              border: "1px solid rgba(251, 191, 36, 0.45)",
-              background: "rgba(251, 191, 36, 0.14)",
-              color: "#fbbf24",
+              border: "1px solid #ffd5b8",
+              background: "#fff4ec",
+              color: "#ea580c",
               fontWeight: 700,
               textDecoration: "none",
             }}
@@ -727,17 +726,13 @@ const BuyCoinsKPay = () => {
       <form
         onSubmit={handleSubmitRequest}
         style={{
+          ...cardStyle,
           display: "flex",
           flexDirection: "column",
           gap: "12px",
-          padding: "20px",
-          borderRadius: "16px",
-          background: "#0f172a",
-          border: "1px solid rgba(255,255,255,0.12)",
-          marginBottom: "20px",
         }}
       >
-        <h3 style={{ margin: 0 }}>
+        <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800 }}>
           3. {activeChannel.shortLabel} ငွေလွှဲပြီးကြောင်း Request တင်ရန်
         </h3>
 
@@ -747,13 +742,7 @@ const BuyCoinsKPay = () => {
           value={senderPhone}
           onChange={(e) => setSenderPhone(e.target.value)}
           required
-          style={{
-            padding: "10px 12px",
-            borderRadius: "10px",
-            border: "1px solid rgba(255,255,255,0.18)",
-            background: "#030712",
-            color: "#fef3c7",
-          }}
+          style={inputStyle}
         />
 
         <input
@@ -762,16 +751,10 @@ const BuyCoinsKPay = () => {
           value={transactionRef}
           onChange={(e) => setTransactionRef(e.target.value)}
           required
-          style={{
-            padding: "10px 12px",
-            borderRadius: "10px",
-            border: "1px solid rgba(255,255,255,0.18)",
-            background: "#030712",
-            color: "#fef3c7",
-          }}
+          style={inputStyle}
         />
 
-        <label style={{ fontSize: "13.5px" }}>
+        <label style={{ fontSize: "13.5px", fontWeight: 600, color: "#374151" }}>
           {activeChannel.screenshotLabel}:
           <input
             type="file"
@@ -791,10 +774,10 @@ const BuyCoinsKPay = () => {
                 height: "64px",
                 objectFit: "cover",
                 borderRadius: "8px",
-                border: "1px solid rgba(255,255,255,0.2)",
+                border: "1px solid #e5e7eb",
               }}
             />
-            <span style={{ fontSize: "12.5px", color: "#9ca3af" }}>
+            <span style={{ fontSize: "12.5px", color: "#6b7280" }}>
               {screenshot?.name} (
               {((screenshot?.size || 0) / (1024 * 1024)).toFixed(2)} MB)
             </span>
@@ -806,27 +789,23 @@ const BuyCoinsKPay = () => {
           placeholder="မှတ်ချက် (Optional)"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          style={{
-            padding: "10px 12px",
-            borderRadius: "10px",
-            border: "1px solid rgba(255,255,255,0.18)",
-            background: "#030712",
-            color: "#fef3c7",
-          }}
+          style={inputStyle}
         />
 
         <button
           type="submit"
           disabled={submitting || activeCoins < 10}
           style={{
-            padding: "12px",
-            borderRadius: "10px",
+            padding: "12px 16px",
+            borderRadius: "999px",
             border: "none",
-            background: "linear-gradient(135deg, #fbbf24, #f59e0b)",
-            color: "#030712",
-            fontFamily: '"JetBrains Mono", monospace',
+            background: "linear-gradient(90deg, #ff7a1a 0%, #ff4d00 100%)",
+            color: "#ffffff",
             fontWeight: 800,
-            cursor: "pointer",
+            fontSize: "13.5px",
+            cursor: submitting || activeCoins < 10 ? "not-allowed" : "pointer",
+            opacity: submitting || activeCoins < 10 ? 0.65 : 1,
+            boxShadow: "0 6px 16px rgba(255, 106, 0, 0.24)",
           }}
         >
           {submitting
@@ -838,24 +817,19 @@ const BuyCoinsKPay = () => {
       </form>
 
       {/* My Top-Up Requests */}
-      <div
-        style={{
-          padding: "20px",
-          borderRadius: "16px",
-          background: "#0f172a",
-          border: "1px solid rgba(255,255,255,0.12)",
-        }}
-      >
-        <h3 style={{ marginTop: 0 }}>My Top-Up Requests ({myRequests.length})</h3>
+      <div style={cardStyle}>
+        <h3 style={{ marginTop: 0, fontSize: "16px", fontWeight: 800 }}>
+          My Top-Up Requests ({myRequests.length})
+        </h3>
 
         {requestError && (
           <div
             style={{
               padding: "10px 12px",
               borderRadius: "8px",
-              background: "rgba(248, 113, 113, 0.14)",
-              border: "1px solid rgba(248, 113, 113, 0.4)",
-              color: "#fca5a5",
+              background: "#fef2f2",
+              border: "1px solid #fecaca",
+              color: "#b91c1c",
               fontSize: "13px",
               marginBottom: "12px",
             }}
@@ -865,9 +839,9 @@ const BuyCoinsKPay = () => {
         )}
 
         {loadingRequests ? (
-          <p style={{ color: "#9ca3af", margin: 0 }}>Loading requests...</p>
+          <p style={{ color: "#6b7280", margin: 0 }}>Loading requests...</p>
         ) : myRequests.length === 0 ? (
-          <p style={{ color: "#9ca3af", margin: 0 }}>Top-up request မရှိသေးပါ။</p>
+          <p style={{ color: "#6b7280", margin: 0 }}>Top-up request မရှိသေးပါ။</p>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             {myRequests.map((reqItem, idx) => {
@@ -879,6 +853,7 @@ const BuyCoinsKPay = () => {
               const methodLabel = String(
                 reqItem.paymentMethod || reqItem.provider || "kpay"
               ).toUpperCase();
+              const statusText = String(reqItem.status || "pending").toLowerCase();
 
               return (
                 <div
@@ -889,17 +864,18 @@ const BuyCoinsKPay = () => {
                     alignItems: "center",
                     flexWrap: "wrap",
                     gap: "10px",
-                    padding: "12px",
+                    padding: "12px 14px",
                     borderRadius: "10px",
-                    background: "#030712",
+                    background: "#f9fafb",
+                    border: "1px solid #e5e7eb",
                   }}
                 >
                   <div>
-                    <strong style={{ fontFamily: '"JetBrains Mono", monospace' }}>
+                    <strong style={{ color: "#111827" }}>
                       [{methodLabel}] MMK {reqMMK.toLocaleString()} •{" "}
                       {reqCoins.toLocaleString()} Coins
                     </strong>
-                    <div style={{ fontSize: "12.5px", color: "#9ca3af" }}>
+                    <div style={{ fontSize: "12.5px", color: "#6b7280" }}>
                       Ref: {reqItem.transactionRef} • From: {reqItem.senderPhone}
                     </div>
                   </div>
@@ -907,23 +883,23 @@ const BuyCoinsKPay = () => {
                     style={{
                       padding: "4px 10px",
                       borderRadius: "999px",
-                      fontSize: "12px",
-                      fontWeight: 700,
+                      fontSize: "11.5px",
+                      fontWeight: 800,
                       background:
-                        reqItem.status === "approved"
-                          ? "rgba(52, 211, 153, 0.18)"
-                          : reqItem.status === "rejected"
-                          ? "rgba(248, 113, 113, 0.18)"
-                          : "rgba(251, 191, 36, 0.18)",
+                        statusText === "approved"
+                          ? "#dcfce7"
+                          : statusText === "rejected"
+                          ? "#fee2e2"
+                          : "#fff4ec",
                       color:
-                        reqItem.status === "approved"
-                          ? "#34d399"
-                          : reqItem.status === "rejected"
-                          ? "#f87171"
-                          : "#fbbf24",
+                        statusText === "approved"
+                          ? "#15803d"
+                          : statusText === "rejected"
+                          ? "#b91c1c"
+                          : "#c2410c",
                     }}
                   >
-                    {String(reqItem.status || "pending").toUpperCase()}
+                    {statusText.toUpperCase()}
                   </span>
                 </div>
               );

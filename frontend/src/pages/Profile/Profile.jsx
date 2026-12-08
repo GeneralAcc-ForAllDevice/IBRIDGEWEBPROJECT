@@ -10,8 +10,44 @@ import UserAvatar from "../../components/UserAvatar";
 
 const COIN_TO_MMK_RATE = 1; // 1 Coin = 1 MMK
 
+const extractCreatedProduct = (payload, fallback = {}) => {
+  const candidate =
+    payload?.data?.product ||
+    payload?.data?.food ||
+    payload?.data?.item ||
+    payload?.product ||
+    payload?.food ||
+    payload?.item ||
+    payload?.data;
+
+  if (candidate && typeof candidate === "object" && !Array.isArray(candidate)) {
+    const id = candidate._id || candidate.id || `prod_${Date.now()}`;
+    return {
+      ...fallback,
+      ...candidate,
+      _id: id,
+      price: Number(candidate.price ?? fallback.price ?? 0),
+    };
+  }
+
+  return {
+    ...fallback,
+    _id: `prod_${Date.now()}`,
+    price: Number(fallback.price ?? 0),
+  };
+};
+
 const Profile = () => {
-  const { url, token, coins, coinLogs, refreshCoins } = useContext(StoreContext);
+  const {
+    url,
+    token,
+    coins,
+    coinLogs,
+    refreshCoins,
+    addProductToList,
+    fetchFoodList,
+    fetchSoftwareList,
+  } = useContext(StoreContext);
   const navigate = useNavigate();
 
   // Default to "edit" tab when opening Profile
@@ -39,6 +75,7 @@ const Profile = () => {
   const [incomingOrders, setIncomingOrders] = useState([]);
 
   const [itemImage, setItemImage] = useState(false);
+  const [itemPreviewUrl, setItemPreviewUrl] = useState("");
   const [itemLoading, setItemLoading] = useState(false);
   const [itemProgress, setItemProgress] = useState(0);
   const [itemData, setItemData] = useState({
@@ -49,6 +86,7 @@ const Profile = () => {
   });
 
   const [softImage, setSoftImage] = useState(false);
+  const [softPreviewUrl, setSoftPreviewUrl] = useState("");
   const [softwareFile, setSoftwareFile] = useState(false);
   const [softLoading, setSoftLoading] = useState(false);
   const [softProgress, setSoftProgress] = useState(0);
@@ -65,7 +103,9 @@ const Profile = () => {
 
   const buildEndpoint = useCallback(
     (path) => {
-      const cleaned = String(url || "").trim().replace(/\/+$/, "");
+      const cleaned = String(url || "")
+        .trim()
+        .replace(/\/+$/, "");
       return cleaned ? `${cleaned}${path}` : path;
     },
     [url]
@@ -76,7 +116,9 @@ const Profile = () => {
       if (!image) return fallback;
       if (String(image).startsWith("http")) return image;
       if (String(image).startsWith("db-buffer:")) return fallback;
-      const cleaned = String(url || "").trim().replace(/\/+$/, "");
+      const cleaned = String(url || "")
+        .trim()
+        .replace(/\/+$/, "");
       return cleaned ? `${cleaned}/images/${image}` : `/images/${image}`;
     },
     [url]
@@ -91,6 +133,26 @@ const Profile = () => {
     setProfilePreviewUrl(objectUrl);
     return () => URL.revokeObjectURL(objectUrl);
   }, [profileImage]);
+
+  useEffect(() => {
+    if (!itemImage || typeof itemImage !== "object") {
+      setItemPreviewUrl("");
+      return;
+    }
+    const objectUrl = URL.createObjectURL(itemImage);
+    setItemPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [itemImage]);
+
+  useEffect(() => {
+    if (!softImage || typeof softImage !== "object") {
+      setSoftPreviewUrl("");
+      return;
+    }
+    const objectUrl = URL.createObjectURL(softImage);
+    setSoftPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [softImage]);
 
   const activeHeaders = useCallback(() => {
     const t =
@@ -148,7 +210,11 @@ const Profile = () => {
     try {
       const [itemRes, softRes, orderRes] = await Promise.all([
         axios
-          .post(buildEndpoint("/api/food/user-list"), {}, { headers: activeHeaders() })
+          .post(
+            buildEndpoint("/api/food/user-list"),
+            {},
+            { headers: activeHeaders() }
+          )
           .catch(() => null),
         axios
           .post(
@@ -264,6 +330,15 @@ const Profile = () => {
     setItemLoading(true);
     setItemProgress(0);
 
+    const submittedData = {
+      name: itemData.name,
+      description: itemData.description,
+      price: Number(itemData.price),
+      category: itemData.category,
+      sellerName: userData.name || userProfileMeta?.name || "",
+      image: typeof itemImage === "object" ? itemImage.name : itemImage,
+    };
+
     const formData = new FormData();
     formData.append("name", itemData.name);
     formData.append("description", itemData.description);
@@ -288,12 +363,35 @@ const Profile = () => {
         }
       );
 
-      if (response.data?.success) {
-        toast.success(response.data.message || "ပစ္စည်းတင်ပြီးပါပြီ");
+      if (response.data?.success !== false) {
+        const createdItem = extractCreatedProduct(response.data, submittedData);
+        toast.success(response.data?.message || "ပစ္စည်းတင်ပြီးပါပြီ");
         setItemData({ name: "", description: "", price: "", category: "RAM" });
         setItemImage(false);
-        e.target.reset();
-        fetchUserListings();
+        e.target?.reset?.();
+
+        if (createdItem) {
+          setMyItems((prev) => [
+            createdItem,
+            ...(Array.isArray(prev)
+              ? prev.filter(
+                  (it) => String(it?._id) !== String(createdItem._id)
+                )
+              : []),
+          ]);
+        }
+
+        if (typeof addProductToList === "function") {
+          await addProductToList(createdItem, true);
+        } else if (typeof fetchFoodList === "function") {
+          await fetchFoodList();
+        }
+
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("ibridge:products-updated"));
+        }
+
+        await fetchUserListings();
       } else {
         toast.error(response.data?.message || "ပစ္စည်းတင်၍မရပါ");
       }
@@ -356,8 +454,11 @@ const Profile = () => {
         });
         setSoftImage(false);
         setSoftwareFile(false);
-        e.target.reset();
-        fetchUserListings();
+        e.target?.reset?.();
+        await fetchUserListings();
+        if (typeof fetchSoftwareList === "function") {
+          await fetchSoftwareList();
+        }
       } else {
         toast.error(response.data?.message || "Software တင်၍မရပါ");
       }
@@ -379,7 +480,16 @@ const Profile = () => {
       );
       if (res.data?.success) {
         toast.success(res.data.message || "ပစ္စည်း ဖျက်ပြီးပါပြီ");
-        fetchUserListings();
+        setMyItems((prev) =>
+          prev.filter((item) => String(item?._id) !== String(id))
+        );
+        await fetchUserListings();
+        if (typeof fetchFoodList === "function") {
+          await fetchFoodList();
+        }
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("ibridge:products-updated"));
+        }
       }
     } catch (error) {
       toast.error("ဖျက်ရာတွင် အမှားရှိနေပါသည်");
@@ -396,7 +506,13 @@ const Profile = () => {
       );
       if (res.data?.success) {
         toast.success(res.data.message || "Software ဖျက်ပြီးပါပြီ");
-        fetchUserListings();
+        setMySoftwares((prev) =>
+          prev.filter((item) => String(item?._id) !== String(id))
+        );
+        await fetchUserListings();
+        if (typeof fetchSoftwareList === "function") {
+          await fetchSoftwareList();
+        }
       }
     } catch (error) {
       toast.error("ဖျက်ရာတွင် အမှားရှိနေပါသည်");
@@ -454,7 +570,7 @@ const Profile = () => {
   return (
     <div className="profile-container">
       <div className="profile-header">
-        <span className="profile-badge">● ACCOUNT & WALLET</span>
+        <span className="profile-badge">● ACCOUNT &amp; WALLET</span>
         <h2>My Profile</h2>
         <p>
           သင်၏ ကိုယ်ရေးအချက်အလက်များ၊ Coin လက်ကျန် (1 Coin = 1 MMK)၊
@@ -517,7 +633,7 @@ const Profile = () => {
           className={`profile-tab-btn ${activeTab === "item" ? "active" : ""}`}
           onClick={() => setActiveTab("item")}
         >
-          Sell Computer & Accessories
+          Sell Computer &amp; Accessories
         </button>
         <button
           type="button"
@@ -764,9 +880,9 @@ const Profile = () => {
                 onChange={(e) => setItemImage(e.target.files?.[0] || false)}
                 required
               />
-              {itemImage && (
+              {itemPreviewUrl && (
                 <img
-                  src={URL.createObjectURL(itemImage)}
+                  src={itemPreviewUrl}
                   alt="Preview"
                   className="image-preview"
                 />
@@ -906,9 +1022,9 @@ const Profile = () => {
                   onChange={(e) => setSoftImage(e.target.files?.[0] || false)}
                   required
                 />
-                {softImage && (
+                {softPreviewUrl && (
                   <img
-                    src={URL.createObjectURL(softImage)}
+                    src={softPreviewUrl}
                     alt="Preview"
                     className="image-preview"
                   />
@@ -960,19 +1076,19 @@ const Profile = () => {
               >
                 <option value="Operating System">Operating System</option>
                 <option value="Office & Productivity">
-                  Office & Productivity
+                  Office &amp; Productivity
                 </option>
                 <option value="Graphic & Video Editing">
-                  Graphic & Video Editing
+                  Graphic &amp; Video Editing
                 </option>
-                <option value="Utility & Drivers">Utility & Drivers</option>
+                <option value="Utility & Drivers">Utility &amp; Drivers</option>
                 <option value="Games">Games</option>
                 <option value="Mobile Apps">Mobile Apps</option>
                 <option value="Security & Antivirus">
-                  Security & Antivirus
+                  Security &amp; Antivirus
                 </option>
                 <option value="Programming & Development">
-                  Programming & Development
+                  Programming &amp; Development
                 </option>
                 <option value="BIOS">BIOS</option>
                 <option value="BOARDVIEW">BOARDVIEW</option>

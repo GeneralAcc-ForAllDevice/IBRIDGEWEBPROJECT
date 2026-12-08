@@ -18,7 +18,9 @@ const MyOrders = () => {
 
   const buildEndpoint = useCallback(
     (path) => {
-      const cleaned = String(url || "").trim().replace(/\/+$/, "");
+      const cleaned = String(url || "")
+        .trim()
+        .replace(/\/+$/, "");
       return cleaned ? `${cleaned}${path}` : path;
     },
     [url]
@@ -92,30 +94,11 @@ const MyOrders = () => {
 
   return (
     <div className="my-orders">
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "12px",
-          marginBottom: "18px",
-        }}
-      >
-        <h2 style={{ margin: 0 }}>My Orders</h2>
+      <div className="my-orders-header">
+        <h2>My Orders</h2>
 
         {activeToken && (
-          <div
-            style={{
-              padding: "8px 14px",
-              borderRadius: "10px",
-              background: "rgba(251, 191, 36, 0.12)",
-              border: "1px solid rgba(251, 191, 36, 0.4)",
-              fontFamily: '"JetBrains Mono", monospace',
-              fontSize: "13px",
-              color: "#fef3c7",
-            }}
-          >
+          <div className="my-orders-wallet-pill">
             Wallet: MMK {balanceMMK.toLocaleString()} •{" "}
             {numericCoins.toLocaleString()} Coins (1 Coin = 1 MMK)
           </div>
@@ -123,41 +106,23 @@ const MyOrders = () => {
       </div>
 
       {!activeToken ? (
-        <div
-          style={{
-            padding: "24px",
-            borderRadius: "12px",
-            background: "rgba(15, 23, 42, 0.85)",
-            border: "1px solid rgba(255,255,255,0.12)",
-            textAlign: "center",
-          }}
-        >
-          <p style={{ margin: "0 0 12px" }}>
-            Order မှတ်တမ်းများ ကြည့်ရှုရန် Login ဝင်ပါ။
-          </p>
+        <div className="my-orders-empty-card">
+          <p>Order မှတ်တမ်းများ ကြည့်ရှုရန် Login ဝင်ပါ။</p>
           <button
             type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent("ibridge:open-login"))}
-            style={{
-              padding: "9px 16px",
-              borderRadius: "8px",
-              border: "1px solid #fbbf24",
-              background: "linear-gradient(135deg, #fbbf24, #f59e0b)",
-              color: "#030712",
-              fontWeight: 800,
-              cursor: "pointer",
-            }}
+            className="my-orders-login-btn"
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent("ibridge:open-login"))
+            }
           >
             Login
           </button>
         </div>
       ) : loading ? (
-        <div style={{ padding: "24px", color: "#fbbf24" }}>
-          Orders loading...
-        </div>
+        <div className="my-orders-state-msg loading">Orders loading...</div>
       ) : data.length === 0 ? (
-        <div style={{ padding: "24px", color: "#9ca3af" }}>
-          Order မှတ်တမ်း မရှိသေးပါ။
+        <div className="my-orders-empty-card">
+          <p>Order မှတ်တမ်း မရှိသေးပါ။</p>
         </div>
       ) : (
         <div className="container">
@@ -169,31 +134,31 @@ const MyOrders = () => {
 
             return (
               <div key={order._id || index} className="my-orders-order">
-                <p>
+                <p className="my-orders-items">
                   <b>{formatItemsSummary(order.items)}</b>
                 </p>
 
-                <p>
-                  MMK {amountMMK.toLocaleString()} ({coinsUsed.toLocaleString()} Coins)
+                <p className="my-orders-amount">
+                  MMK {amountMMK.toLocaleString()} ({coinsUsed.toLocaleString()}{" "}
+                  Coins)
                 </p>
 
-                <p>Items: {Array.isArray(order.items) ? order.items.length : 0}</p>
-
-                <p>
-                  <span>●</span> <b>{order.status || "Order Processing"}</b>
+                <p className="my-orders-count">
+                  Items: {Array.isArray(order.items) ? order.items.length : 0}
                 </p>
 
-                <p
-                  style={{
-                    fontFamily: '"JetBrains Mono", monospace',
-                    fontSize: "12px",
-                    color: "#34d399",
-                  }}
+                <p className="my-orders-status">
+                  <span className="my-orders-dot">●</span>{" "}
+                  <b>{order.status || "Order Processing"}</b>
+                </p>
+
+                <p className="my-orders-payment">{getPaymentLabel(order)}</p>
+
+                <button
+                  type="button"
+                  className="my-orders-track-btn"
+                  onClick={fetchOrders}
                 >
-                  {getPaymentLabel(order)}
-                </p>
-
-                <button type="button" onClick={fetchOrders}>
                   Track Order
                 </button>
               </div>

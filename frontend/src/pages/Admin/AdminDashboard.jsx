@@ -67,7 +67,9 @@ const AdminDashboard = () => {
     technicianNote: "",
   });
 
-  const activeUrl = String(url ?? "").trim().replace(/\/+$/, "");
+  const activeUrl = String(url ?? "")
+    .trim()
+    .replace(/\/+$/, "");
 
   useEffect(() => {
     const storedToken = token || localStorage.getItem("token");
@@ -249,7 +251,6 @@ const AdminDashboard = () => {
     fetchAdminData();
   }, [fetchAdminData]);
 
-  // Automatic live updates every 3 seconds + immediate sync on tab focus
   useEffect(() => {
     const interval = setInterval(() => {
       fetchAdminDataQuiet();
@@ -736,7 +737,7 @@ const AdminDashboard = () => {
           className={`admin-tab ${activeTab === "coins" ? "active" : ""}`}
           onClick={() => setActiveTab("coins")}
         >
-          🪙 Coins & Cash-Outs ({totalCoinsInCirculation.toLocaleString()})
+          🪙 Coins &amp; Cash-Outs ({totalCoinsInCirculation.toLocaleString()})
         </button>
         <button
           type="button"
@@ -820,41 +821,16 @@ const AdminDashboard = () => {
                     ) : null}
 
                     <div>
-                      <h4
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <span style={{ color: "#38bdf8" }}>[{channel}]</span>
-                        <span style={{ color: "#fbbf24" }}>
+                      <h4 className="admin-topup-title">
+                        <span className="admin-channel-tag">[{channel}]</span>
+                        <span className="admin-amount-tag">
                           MMK {mmkAmt.toLocaleString()} (
                           {coinsAmt.toLocaleString()} Coins)
                         </span>
                         <span>
                           — {reqItem.userName || reqItem.userEmail || "User"}
                         </span>
-                        <span
-                          style={{
-                            fontSize: "11px",
-                            padding: "2px 8px",
-                            borderRadius: "999px",
-                            background:
-                              status === "approved"
-                                ? "rgba(52, 211, 153, 0.16)"
-                                : status === "rejected"
-                                ? "rgba(248, 113, 113, 0.16)"
-                                : "rgba(251, 191, 36, 0.16)",
-                            color:
-                              status === "approved"
-                                ? "#34d399"
-                                : status === "rejected"
-                                ? "#f87171"
-                                : "#fbbf24",
-                          }}
-                        >
+                        <span className={`admin-status-badge ${status}`}>
                           {status.toUpperCase()}
                         </span>
                       </h4>
@@ -866,19 +842,14 @@ const AdminDashboard = () => {
                           : ""}
                       </p>
                       {reqItem.note && (
-                        <p className="admin-sub-text">မှတ်ချက်: {reqItem.note}</p>
+                        <p className="admin-sub-text">
+                          မှတ်ချက်: {reqItem.note}
+                        </p>
                       )}
                     </div>
                   </div>
 
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: "8px",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                    }}
-                  >
+                  <div className="admin-actions-row">
                     {status === "pending" ? (
                       <>
                         <button
@@ -887,15 +858,7 @@ const AdminDashboard = () => {
                           onClick={() =>
                             handleTopupDecision(reqItem._id, "approve")
                           }
-                          style={{
-                            padding: "8px 14px",
-                            borderRadius: "8px",
-                            border: "none",
-                            background: "#34d399",
-                            color: "#09090b",
-                            fontWeight: "800",
-                            cursor: "pointer",
-                          }}
+                          className="admin-approve-btn"
                         >
                           {isBusy ? "..." : "✓ Approve"}
                         </button>
@@ -943,23 +906,12 @@ const AdminDashboard = () => {
 
           <form
             onSubmit={handleGrantCoinsToAll}
-            className="admin-row-card"
-            style={{
-              flexDirection: "column",
-              alignItems: "stretch",
-              gap: "12px",
-            }}
+            className="admin-row-card admin-form-card"
           >
-            <h3 style={{ margin: 0, fontSize: "16px", color: "#fbbf24" }}>
+            <h3 className="admin-form-heading orange">
               🪙 User အားလုံးသို့ Coin ပေးအပ်ရန် (Grant to All Users)
             </h3>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                gap: "10px",
-              }}
-            >
+            <div className="admin-form-grid">
               <input
                 type="number"
                 min="1"
@@ -981,39 +933,22 @@ const AdminDashboard = () => {
             <button
               type="submit"
               disabled={grantingAllCoins}
-              style={{
-                padding: "11px",
-                borderRadius: "10px",
-                border: "none",
-                background: "#fbbf24",
-                color: "#09090b",
-                fontWeight: "800",
-                cursor: "pointer",
-              }}
+              className="admin-submit-orange-btn"
             >
-              {grantingAllCoins ? "ပေးနေပါသည်..." : "🪙 Send Coins to All Users"}
+              {grantingAllCoins
+                ? "ပေးနေပါသည်..."
+                : "🪙 Send Coins to All Users"}
             </button>
           </form>
 
           <form
             onSubmit={handleGrantCoinsToSingleUser}
-            className="admin-row-card"
-            style={{
-              flexDirection: "column",
-              alignItems: "stretch",
-              gap: "12px",
-            }}
+            className="admin-row-card admin-form-card"
           >
-            <h3 style={{ margin: 0, fontSize: "16px", color: "#34d399" }}>
+            <h3 className="admin-form-heading green">
               👤 သတ်မှတ်ထားသော User တစ်ဦးချင်းသို့ Coin ပေးရန်
             </h3>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                gap: "10px",
-              }}
-            >
+            <div className="admin-form-grid">
               <select
                 value={selectedCoinUserId}
                 onChange={(e) => setSelectedCoinUserId(e.target.value)}
@@ -1052,15 +987,7 @@ const AdminDashboard = () => {
             <button
               type="submit"
               disabled={grantingSingleCoin}
-              style={{
-                padding: "11px",
-                borderRadius: "10px",
-                border: "none",
-                background: "#34d399",
-                color: "#09090b",
-                fontWeight: "800",
-                cursor: "pointer",
-              }}
+              className="admin-submit-dark-btn"
             >
               {grantingSingleCoin
                 ? "ထည့်နေပါသည်..."
@@ -1075,23 +1002,12 @@ const AdminDashboard = () => {
         <div className="admin-list-box">
           <form
             onSubmit={handleAddRepair}
-            className="admin-row-card"
-            style={{
-              flexDirection: "column",
-              alignItems: "stretch",
-              gap: "10px",
-            }}
+            className="admin-row-card admin-form-card"
           >
-            <h3 style={{ margin: 0, fontSize: "16px", color: "#fbbf24" }}>
+            <h3 className="admin-form-heading orange">
               🔧 Repair Record အသစ်ထည့်ရန်
             </h3>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                gap: "10px",
-              }}
-            >
+            <div className="admin-form-grid">
               <input
                 type="text"
                 placeholder="Tracking Code (ဥပမာ - IBR-101)"
@@ -1153,18 +1069,7 @@ const AdminDashboard = () => {
                 className="admin-status-select"
               />
             </div>
-            <button
-              type="submit"
-              style={{
-                padding: "10px",
-                borderRadius: "10px",
-                border: "none",
-                background: "#fbbf24",
-                color: "#09090b",
-                fontWeight: "800",
-                cursor: "pointer",
-              }}
-            >
+            <button type="submit" className="admin-submit-orange-btn">
               + Add Repair Record
             </button>
           </form>
@@ -1183,7 +1088,7 @@ const AdminDashboard = () => {
                     • Est: {r.estimatedCost || "စစ်ဆေးဆဲ"}
                   </p>
                 </div>
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <div className="admin-actions-row">
                   <select
                     value={r.status || "မပြင်ရသေးပါ"}
                     onChange={(e) =>
@@ -1220,14 +1125,16 @@ const AdminDashboard = () => {
                 <div>
                   <h4>
                     {u.name} ({u.email}) —{" "}
-                    <span style={{ color: "#fbbf24" }}>{u.role || "user"}</span>
+                    <span className="admin-amount-tag">
+                      {u.role || "user"}
+                    </span>
                   </h4>
                   <p className="admin-sub-text">
                     Coins: {Number(u.coins ?? 0).toLocaleString()} • Phone:{" "}
                     {u.phone || "-"}
                   </p>
                 </div>
-                <div style={{ display: "flex", gap: "8px" }}>
+                <div className="admin-actions-row">
                   <button
                     type="button"
                     onClick={() => handleToggleUserRole(u)}
@@ -1268,7 +1175,7 @@ const AdminDashboard = () => {
                     {o.payment ? "Paid" : "Pending"}
                   </p>
                 </div>
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <div className="admin-actions-row">
                   <select
                     value={o.status || "Order Processing"}
                     onChange={(e) => handleOrderStatus(o._id, e.target.value)}

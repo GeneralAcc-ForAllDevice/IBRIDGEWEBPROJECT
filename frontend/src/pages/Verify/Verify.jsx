@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from "react";
+import React, { useContext, useEffect, useCallback } from "react";
 import "./Verify.css";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { StoreContext } from "../../context/StoreContext";
@@ -12,34 +12,38 @@ const Verify = () => {
   const { url } = useContext(StoreContext);
   const navigate = useNavigate();
 
-  const verifyPayment = async () => {
+  const verifyPayment = useCallback(async () => {
     if (!url) return;
     try {
-      const response = await axios.post(`${url}/api/order/verify`, {
+      const cleanedUrl = String(url).trim().replace(/\/+$/, "");
+      const response = await axios.post(`${cleanedUrl}/api/order/verify`, {
         success,
         orderId,
       });
-      if (response.data.success) {
+      if (response.data?.success) {
         toast.success("Order Placed Successfully");
         navigate("/myorders");
       } else {
-        toast.error("Payment verification failed");
+        toast.error(response.data?.message || "Payment verification failed");
         navigate("/");
       }
     } catch (error) {
       toast.error("Something went wrong");
       navigate("/");
     }
-  };
+  }, [url, success, orderId, navigate]);
 
   useEffect(() => {
     verifyPayment();
-  }, [url]);
+  }, [verifyPayment]);
 
   return (
     <div className="verify">
-      <div className="spinner"></div>
-      <p>ငွေပေးချေမှု အတည်ပြုနေပါသည်၊ ခေတ္တစောင့်ဆိုင်းပါ...</p>
+      <div className="verify-card">
+        <div className="spinner"></div>
+        <h3>Payment Verification</h3>
+        <p>ငွေပေးချေမှု အတည်ပြုနေပါသည်၊ ခေတ္တစောင့်ဆိုင်းပါ...</p>
+      </div>
     </div>
   );
 };

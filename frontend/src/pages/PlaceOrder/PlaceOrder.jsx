@@ -45,10 +45,16 @@ const PlaceOrder = () => {
     Math.ceil(totalAmountMMK / RATE_MMK_PER_COIN)
   );
 
-  const normalizedTaxPercent = Math.max(0, Math.min(100, Number(taxPercent || 0)));
+  const normalizedTaxPercent = Math.max(
+    0,
+    Math.min(100, Number(taxPercent || 0))
+  );
   const estimatedAdminTaxCoins =
     subtotal === 0 ? 0 : Math.round((subtotal * normalizedTaxPercent) / 100);
-  const estimatedSellerNetCoins = Math.max(0, requiredCoins - estimatedAdminTaxCoins);
+  const estimatedSellerNetCoins = Math.max(
+    0,
+    requiredCoins - estimatedAdminTaxCoins
+  );
 
   const numericCoins = Number(coins ?? 0);
   const balanceMMK = numericCoins * RATE_MMK_PER_COIN;
@@ -57,7 +63,9 @@ const PlaceOrder = () => {
 
   const buildEndpoint = useCallback(
     (path) => {
-      const cleaned = String(url || "").trim().replace(/\/+$/, "");
+      const cleaned = String(url || "")
+        .trim()
+        .replace(/\/+$/, "");
       return cleaned ? `${cleaned}${path}` : path;
     },
     [url]
@@ -112,7 +120,10 @@ const PlaceOrder = () => {
         }
       }
 
-      if (configRes?.data?.success && configRes.data?.data?.taxPercent !== undefined) {
+      if (
+        configRes?.data?.success &&
+        configRes.data?.data?.taxPercent !== undefined
+      ) {
         setTaxPercent(Number(configRes.data.data.taxPercent));
       }
     } catch {
@@ -266,18 +277,7 @@ const PlaceOrder = () => {
         <div className="cart-total">
           <h2>Cart Totals (1 Coin = 1 MMK)</h2>
 
-          <div
-            style={{
-              padding: "10px 12px",
-              borderRadius: "10px",
-              marginBottom: "12px",
-              background: "rgba(251, 191, 36, 0.1)",
-              border: "1px solid rgba(251, 191, 36, 0.35)",
-              fontFamily: '"JetBrains Mono", monospace',
-              fontSize: "13px",
-              color: "#fef3c7",
-            }}
-          >
+          <div className="place-order-wallet-box">
             Your Coin Wallet: MMK {balanceMMK.toLocaleString()} •{" "}
             {numericCoins.toLocaleString()} Coins
           </div>
@@ -286,7 +286,8 @@ const PlaceOrder = () => {
             <div className="cart-total-details">
               <p>Subtotals</p>
               <p>
-                {subtotal.toLocaleString()} MMK ({subtotal.toLocaleString()} Coins)
+                {subtotal.toLocaleString()} MMK ({subtotal.toLocaleString()}{" "}
+                Coins)
               </p>
             </div>
             <hr />
@@ -310,35 +311,21 @@ const PlaceOrder = () => {
             </div>
           </div>
 
-          <div
-            style={{
-              marginTop: "12px",
-              padding: "10px 12px",
-              borderRadius: "10px",
-              background: "rgba(52, 211, 153, 0.08)",
-              border: "1px solid rgba(52, 211, 153, 0.25)",
-              fontSize: "12px",
-              color: "#d1d5db",
-              fontFamily: '"JetBrains Mono", monospace',
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+          <div className="place-order-breakdown-box">
+            <div className="place-order-breakdown-row">
               <span>Admin Tax ({normalizedTaxPercent}% from seller):</span>
-              <span style={{ color: "#34d399" }}>
-                {loadingQuote ? "..." : `${estimatedAdminTaxCoins.toLocaleString()} Coins`}
+              <span className="tax-val">
+                {loadingQuote
+                  ? "..."
+                  : `${estimatedAdminTaxCoins.toLocaleString()} Coins`}
               </span>
             </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: "8px",
-                marginTop: "4px",
-              }}
-            >
+            <div className="place-order-breakdown-row">
               <span>Est. Seller Net Payout:</span>
-              <span style={{ color: "#fbbf24" }}>
-                {loadingQuote ? "..." : `${estimatedSellerNetCoins.toLocaleString()} Coins`}
+              <span className="payout-val">
+                {loadingQuote
+                  ? "..."
+                  : `${estimatedSellerNetCoins.toLocaleString()} Coins`}
               </span>
             </div>
           </div>
@@ -346,16 +333,9 @@ const PlaceOrder = () => {
           <button
             type="submit"
             disabled={payingWithCoins || loadingQuote || !hasEnoughCoins}
-            style={{
-              background: hasEnoughCoins
-                ? "linear-gradient(135deg, #fbbf24, #f59e0b)"
-                : "rgba(255,255,255,0.08)",
-              color: hasEnoughCoins ? "#030712" : "#9ca3af",
-              border: "1px solid rgba(251, 191, 36, 0.55)",
-              fontFamily: '"JetBrains Mono", monospace',
-              fontWeight: 800,
-              cursor: hasEnoughCoins ? "pointer" : "not-allowed",
-            }}
+            className={`place-order-submit-btn ${
+              hasEnoughCoins ? "ready" : "disabled"
+            }`}
           >
             {payingWithCoins
               ? "SELLER သို့ COIN ပေးချေနေပါသည်..."
@@ -363,35 +343,16 @@ const PlaceOrder = () => {
           </button>
 
           {subtotal > 0 && !hasEnoughCoins && (
-            <div
-              style={{
-                marginTop: "10px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "8px",
-                fontSize: "12.5px",
-                color: "#f87171",
-              }}
-            >
+            <div className="place-order-shortage-row">
               <span>
                 Coin {(requiredCoins - numericCoins).toLocaleString()} ထပ်လိုပါသည်
               </span>
               <button
                 type="button"
                 onClick={() => navigate("/buy-coins")}
-                style={{
-                  marginTop: 0,
-                  padding: "6px 10px",
-                  borderRadius: "8px",
-                  background: "rgba(251, 191, 36, 0.16)",
-                  color: "#fbbf24",
-                  border: "1px solid rgba(251, 191, 36, 0.45)",
-                  fontSize: "12px",
-                }}
+                className="place-order-buy-coins-btn"
               >
-                + Buy Coins (KPay)
+                + Buy Coins (KPay / Wave)
               </button>
             </div>
           )}

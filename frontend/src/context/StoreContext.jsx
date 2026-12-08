@@ -10,8 +10,8 @@ import { toast } from "react-toastify";
 
 export const StoreContext = createContext(null);
 
-const CHUNK_SIZE = 1 * 1024 * 1024; // 1MB per chunk (413 payload limit မမိစေရန်)
-const CONCURRENCY = 2; // တစ်ပြိုင်နက် ပို့မည့် chunk အရေအတွက်
+const CHUNK_SIZE = 1 * 1024 * 1024;
+const CONCURRENCY = 2;
 
 const toMB = (bytes = 0) => Number((bytes / (1024 * 1024)).toFixed(2));
 
@@ -42,6 +42,17 @@ const resolveApiUrl = (propUrl) => {
   return "http://localhost:4000";
 };
 
+const normalizeProductItem = (item) => {
+  if (!item || typeof item !== "object") return null;
+  const id = item._id || item.id;
+  if (!id) return null;
+  return {
+    ...item,
+    _id: id,
+    price: Number(item.price) || 0,
+  };
+};
+
 export const StoreContextProvider = (props) => {
   const url = resolveApiUrl(props.url);
 
@@ -63,21 +74,13 @@ export const StoreContextProvider = (props) => {
     }
   });
 
-  // User coin balance & history
   const [coins, setCoins] = useState(0);
   const [coinLogs, setCoinLogs] = useState([]);
-
-  // Food / Product items list
   const [food_list, setFoodList] = useState([]);
-
-  // Software items list
   const [software_list, setSoftwareList] = useState([]);
-
-  // Cart / search state
   const [cartItems, setCartItems] = useState({});
   const [searchTerm, setSearchTerm] = useState("");
 
-  // ဘယ် route ပြောင်းသွားသွား background မှာ ဆက် run နေမည့် upload state
   const [activeUpload, setActiveUpload] = useState({
     isUploading: false,
     fileName: "",
@@ -120,18 +123,81 @@ export const StoreContextProvider = (props) => {
 
   const fetchFoodList = useCallback(async () => {
     try {
-      const response = await axios.get(`${url}/api/food/list`);
-      if (response.data?.success) {
-        setFoodList(Array.isArray(response.data.data) ? response.data.data : []);
+      const base = String(url || "").trim().replace(/\/+$/, "");
+      const endpoint = base ? `${base}/api/food/list` : "/api/food/list";
+      const response = await axios.get(endpoint, {
+        params: { _t: Date.now() },
+        headers: {
+          "Cache-Control": "no-cache",
+          Pragma: "no-cache",
+        },
+      });
+      const payload = response.data;
+      const rawList = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.data)
+          ? payload.data
+          : Array.isArray(payload?.foods)
+            ? payload.foods
+            : Array.isArray(payload?.products)
+              ? payload.products
+              : null;
+
+      if (rawList) {
+        setFoodList(rawList.map(normalizeProductItem).filter(Boolean));
       }
     } catch (error) {
       console.error("Error fetching food list:", error);
     }
   }, [url]);
 
+  const upsertProductInState = useCallback((rawProduct) => {
+    const normalized = normalizeProductItem(rawProduct);
+    if (!normalized) return;
+
+    const targetId = String(normalized._id);
+    setFoodList((prev) => {
+      const list = Array.isArray(prev) ? prev : [];
+      const existingIdx = list.findIndex(
+        (item) => String(item?._id || item?.id || "") === targetId
+      );
+      if (existingIdx !== -1) {
+        const next = [...list];
+        next[existingIdx] = { ...next[existingIdx], ...normalized };
+        return next;
+      }
+      return [normalized, ...list];
+    });
+  }, []);
+
+  const addProductToList = useCallback(
+    async (rawProduct, shouldSync = true) => {
+      if (rawProduct) {
+        upsertProductInState(rawProduct);
+      }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("ibridge:products-updated"));
+      }
+      if (shouldSync) {
+        await fetchFoodList();
+      }
+    },
+    [upsertProductInState, fetchFoodList]
+  );
+
   const fetchSoftwareList = useCallback(async () => {
     try {
-      const response = await axios.get(`${url}/api/software/list`);
+      const base = String(url || "").trim().replace(/\/+$/, "");
+      const endpoint = base
+        ? `${base}/api/software/list`
+        : "/api/software/list";
+      const response = await axios.get(endpoint, {
+        params: { _t: Date.now() },
+        headers: {
+          "Cache-Control": "no-cache",
+          Pragma: "no-cache",
+        },
+      });
       if (response.data?.success) {
         const list = Array.isArray(response.data.data)
           ? response.data.data
@@ -151,6 +217,42 @@ export const StoreContextProvider = (props) => {
     fetchFoodList();
     fetchSoftwareList();
   }, [fetchFoodList, fetchSoftwareList]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const handleProductsUpdated = () => {
+      fetchFoodList();
+    };
+    const handleFocus = () => {
+      fetchFoodList();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        fetchFoodList();
+      }
+    };
+
+    window.addEventListener("ibridge:products-updated", handleProductsUpdated);
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    const syncInterval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchFoodList();
+      }
+    }, 15000);
+
+    return () => {
+      window.removeEventListener(
+        "ibridge:products-updated",
+        handleProductsUpdated
+      );
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      clearInterval(syncInterval);
+    };
+  }, [fetchFoodList]);
 
   useEffect(() => {
     if (token) {
@@ -491,6 +593,8 @@ export const StoreContextProvider = (props) => {
     food_list,
     setFoodList,
     fetchFoodList,
+    upsertProductInState,
+    addProductToList,
     software_list,
     setSoftwareList,
     fetchSoftwareList,

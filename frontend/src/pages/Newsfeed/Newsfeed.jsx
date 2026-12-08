@@ -341,6 +341,11 @@ const Newsfeed = () => {
   const touchStartYRef = useRef(null);
   const lockedReelIdsRef = useRef(null);
 
+  const authHeaders = useMemo(
+    () => (token ? { token, Authorization: `Bearer ${token}` } : {}),
+    [token]
+  );
+
   const upsertPostToFeed = useCallback((incomingPost, replaceTempId = null) => {
     if (!incomingPost) return;
     const targetId = String(incomingPost._id || incomingPost.id || "");
@@ -532,8 +537,9 @@ const Newsfeed = () => {
   const fetchPosts = useCallback(async () => {
     try {
       setFetchingPosts(true);
-      const res = await axios.get(`${url}/api/post/list`, {
-        headers: token ? { token, Authorization: `Bearer ${token}` } : {},
+      const cleanBase = String(url || "").replace(/\/+$/, "");
+      const res = await axios.get(`${cleanBase}/api/post/list`, {
+        headers: authHeaders,
       });
       if (res.data?.success && Array.isArray(res.data.data)) {
         setPosts(res.data.data);
@@ -546,7 +552,7 @@ const Newsfeed = () => {
     } finally {
       setFetchingPosts(false);
     }
-  }, [url, token]);
+  }, [url, authHeaders]);
 
   useEffect(() => {
     fetchPosts();
@@ -731,8 +737,9 @@ const Newsfeed = () => {
         formData.append("media", fileToSend);
       }
 
-      const res = await axios.post(`${url}/api/post/create`, formData, {
-        headers: token ? { token, Authorization: `Bearer ${token}` } : {},
+      const cleanBase = String(url || "").replace(/\/+$/, "");
+      const res = await axios.post(`${cleanBase}/api/post/create`, formData, {
+        headers: authHeaders,
         signal: controller.signal,
       });
 
@@ -795,10 +802,11 @@ const Newsfeed = () => {
     bumpAuthorAffinity(targetAuthorKey, 0.75);
 
     try {
+      const cleanBase = String(url || "").replace(/\/+$/, "");
       const res = await axios.post(
-        `${url}/api/post/react`,
+        `${cleanBase}/api/post/react`,
         { postId, userId: normalizedUserId, type },
-        { headers: token ? { token, Authorization: `Bearer ${token}` } : {} }
+        { headers: authHeaders }
       );
 
       if (res.data?.success && Array.isArray(res.data.reactions)) {
@@ -850,15 +858,16 @@ const Newsfeed = () => {
     bumpAuthorAffinity(targetAuthorKey, 1.5);
 
     try {
+      const cleanBase = String(url || "").replace(/\/+$/, "");
       const res = await axios.post(
-        `${url}/api/post/comment`,
+        `${cleanBase}/api/post/comment`,
         {
           postId,
           user: displayAuthor,
           userId: String(currentUserId),
           text,
         },
-        { headers: token ? { token, Authorization: `Bearer ${token}` } : {} }
+        { headers: authHeaders }
       );
 
       if (res.data?.success && Array.isArray(res.data.comments)) {
@@ -887,15 +896,16 @@ const Newsfeed = () => {
     });
 
     try {
+      const cleanBase = String(url || "").replace(/\/+$/, "");
       const res = await axios.post(
-        `${url}/api/post/delete`,
+        `${cleanBase}/api/post/delete`,
         {
           postId,
           userId: currentUserId,
           role: isAdmin ? "admin" : "user",
           isAdmin,
         },
-        { headers: token ? { token, Authorization: `Bearer ${token}` } : {} }
+        { headers: authHeaders }
       );
       if (res.data?.success) {
         toast.success("Post ဖျက်ပြီးပါပြီ");

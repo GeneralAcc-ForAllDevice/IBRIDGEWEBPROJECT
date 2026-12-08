@@ -1,35 +1,53 @@
 .verify {
-  min-height: 70vh;
+  min-height: calc(100vh - 120px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: #f5f7fa;
+  box-sizing: border-box;
+}
+
+.verify-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 36px 24px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 4px 18px rgba(17, 24, 39, 0.05);
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
-  gap: 20px;
-  font-family: 'Outfit', sans-serif;
+  text-align: center;
+  gap: 12px;
 }
 
-.verify .spinner {
-  width: 65px;
-  height: 65px;
-  border: 5px solid #ffe5df;
-  border-top-color: #ff4c24;
-  border-radius: 50%;
-  animation: rotateSpinner 0.9s linear infinite;
-  box-shadow: 0 4px 15px rgba(255, 76, 36, 0.15);
+.spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #ffedd5;
+  border-top-color: #ff6a00;
+  border-radius: 999px;
+  animation: verifySpin 0.85s linear infinite;
 }
 
-.verify p {
-  font-size: 16px;
-  font-weight: 500;
-  color: #4b5563;
-  letter-spacing: 0.3px;
+.verify-card h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #111827;
 }
 
-@keyframes rotateSpinner {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
+.verify-card p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+@keyframes verifySpin {
+  to {
     transform: rotate(360deg);
   }
 }

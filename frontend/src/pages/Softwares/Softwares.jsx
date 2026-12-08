@@ -119,33 +119,21 @@ const Softwares = () => {
 
   return (
     <div className="softwares-space-page">
-      {/* 3D Floating Hologram Hero Banner */}
-      <div className="softwares-holo-header" style={{ overflow: "visible" }}>
-        <div className="holo-scan-line"></div>
+      {/* Header Banner */}
+      <div className="softwares-holo-header">
         <div className="holo-header-badge">
           <span className="holo-dot"></span>
-          <span>ORBITAL SOFTWARE REPOSITORY</span>
+          <span>SOFTWARE REPOSITORY</span>
         </div>
-        <h1>PHONEY STARK INDUSTRIES Softwares, Drivers & Apps</h1>
+        <h1>Softwares, Drivers &amp; Apps</h1>
         <p>
           Windows OS, Office Suites, Chipset Drivers, BIOS, Boardview, Schematic
           နှင့် Application များကို အခမဲ့ တိုက်ရိုက် Download
           ရယူနိုင်ပါသည်။
         </p>
 
-        {/* Floating Hologram Category Pills + Select Dropdown */}
-        <div
-          className="softwares-cat-bar"
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "8px",
-            maxHeight: "none",
-            overflow: "visible",
-          }}
-        >
+        {/* Category Pills + Select Dropdown */}
+        <div className="softwares-cat-bar">
           {categories.map((cat) => (
             <button
               key={cat}
@@ -176,15 +164,6 @@ const Softwares = () => {
               }
             }}
             className="soft-cat-select"
-            style={{
-              padding: "8px 14px",
-              borderRadius: "999px",
-              background: "rgba(15, 23, 42, 0.85)",
-              color: "#e2e8f0",
-              border: "1px solid rgba(56, 189, 248, 0.45)",
-              cursor: "pointer",
-              outline: "none",
-            }}
           >
             {categories.map((cat) => (
               <option key={cat} value={cat}>
@@ -195,7 +174,7 @@ const Softwares = () => {
         </div>
       </div>
 
-      {/* 3D Hologram Floating Cards Grid */}
+      {/* Software Cards Grid */}
       <div className="softwares-holo-grid">
         {filteredSoftwares.length > 0 ? (
           filteredSoftwares.map((item, idx) => {
@@ -207,14 +186,7 @@ const Softwares = () => {
               : "https://placehold.co";
 
             return (
-              <div
-                key={item._id || idx}
-                className="holo-software-card"
-                style={{ animationDelay: `${(idx % 4) * 0.6}s` }}
-              >
-                {/* Card အတွင်းပိုင်း Hologram Light Sweep */}
-                <div className="holo-card-glare"></div>
-
+              <div key={item._id || idx} className="holo-software-card">
                 <div className="holo-card-top">
                   <div className="holo-icon-frame">
                     <img
@@ -234,8 +206,16 @@ const Softwares = () => {
                   <div className="holo-title-meta">
                     <h3>{item.name}</h3>
                     <div className="holo-badges-row">
-                      <span className="holo-platform-tag">{item.platform}</span>
-                      <span className="holo-version-tag">{item.version}</span>
+                      {item.platform && (
+                        <span className="holo-platform-tag">
+                          {item.platform}
+                        </span>
+                      )}
+                      {item.version && (
+                        <span className="holo-version-tag">
+                          {item.version}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
